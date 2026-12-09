@@ -1808,7 +1808,7 @@
 
                 rolling('totalUsed', fmt(used, 1) + ' kWh', forceRoll);
                 rolling('currentMeter', fmt(last.meter, 1) + ' kWh', forceRoll);
-                $('remainingNote').textContent = 'დარჩა ' + fmt(remaining, 1) + ' kWh წლიური პაკეტიდან';
+                $('remainingNote').textContent = 'დარჩა ' + fmt(remaining, 1) + ' kWh';
                 rolling('dailyAvg', fmt(daily, 2) + ' kWh', forceRoll);
                 $('dailyRecNote').textContent = 'რეკომენდებული: ' + fmt(pace, 2) + ' kWh/დღე';
                 rolling('annualProjection', fmt(projected, 0) + ' kWh', forceRoll);
