@@ -1636,22 +1636,27 @@
                 $('readingDate').value = showDate(today());
                 $('addReading').textContent = 'დამატება'
             }
-            async function addReading() {
-                const meter = Number($('newReading').value)
-                  , date = toISO($('readingDate').value);
-                if (!date || !Number.isFinite(meter) || meter < 0) {
-                    toast('შეიყვანე სწორი თარიღი და მრიცხველის მაჩვენებელი.');
-                    return
+async function addReading() {
+                const raw = $('newReading').value.trim();
+                const meter = Number(raw);
+                const date = toISO($('readingDate').value);
+                if (!date || raw === '' || !Number.isFinite(meter) || meter < 0) {
+                    toast('შეიყვანე სწორი თარიღი და მრიცხველის მაჩვენებელი');
+                    return;
                 }
                 if (readings.some(r => r.date === date)) {
                     toast('ამ თარიღზე ჩანაწერი უკვე არსებობს. შეცვალე არსებული ჩანაწერი.');
-                    return
+                    return;
                 }
-                const earlier = readings.filter(r => r.date < date).at(-1)
-                  , later = readings.find(r => r.date > date);
-                if ((earlier && meter < earlier.meter) || (later && meter > later.meter)) {
-                    toast('მაჩვენებელი ქრონოლოგიურ მიმდევრობას არ შეესაბამება.');
-                    return
+                const earlier = readings.filter(r => r.date < date).at(-1);
+                const later = readings.find(r => r.date > date);
+                if (earlier && meter < earlier.meter) {
+                    toast(`მაჩვენებელი ნაკლებია წინა ჩანაწერზე (${showDate(earlier.date)}: ${fmt(earlier.meter, 1)} kWh).`);
+                    return;
+                }
+                if (later && meter > later.meter) {
+                    toast(`მაჩვენებელი მეტია მომდევნო ჩანაწერზე (${showDate(later.date)}: ${fmt(later.meter, 1)} kWh).`);
+                    return;
                 }
                 const btn = $('addReading');
                 setBusy(btn, true, 'ინახება...');
@@ -1663,9 +1668,9 @@
                     resetEditor();
                     render(false);
                     renderHistory();
-                    toast('მრიცხველის მონაცემი Firebase-ში შეინახა.', 'success');
+                    toast('მრიცხველის მონაცემი შეინახა.', 'success');
                 } catch (e) {
-                    toast('შენახვა ვერ მოხერხდა. შეამოწმე Firebase Database-ის წესები.')
+                    toast('შენახვა ვერ მოხერხდა.')
                 } finally {
                     setBusy(btn, false, 'დამატება')
                 }
