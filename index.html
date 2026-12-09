@@ -1,814 +1,1397 @@
 <!DOCTYPE html>
 <html lang="ka">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Absender — A4 PDF გენერატორი</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <style>
-    :root {
-      --bg: #f6f5f2;
-      --surface: #ffffff;
-      --border: #e4e2dc;
-      --text: #1f2328;
-      --muted: #656d76;
-      --accent: #2c3e50;
-      --accent-hover: #1e2b37;
-      --success: #2a7a4b;
-      --radius: 10px;
-      --cols: 3;
-      --rows: 8;
-      --font-pt: 9.5;
-      --preview-scale: 0.7;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      line-height: 1.45;
-    }
-
-    .app {
-      max-width: 1260px;
-      margin: 0 auto;
-      padding: 28px 20px 48px;
-      display: grid;
-      grid-template-columns: 380px 1fr;
-      gap: 28px;
-      align-items: start;
-    }
-
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
-    }
-
-    .panel-header {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 20px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .panel-header svg {
-      width: 20px;
-      height: 20px;
-      color: var(--accent);
-      flex-shrink: 0;
-    }
-
-    .panel-header h1 {
-      font-size: 16px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-    }
-
-    .section-label {
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-      margin: 18px 0 10px;
-    }
-
-    .section-label:first-of-type {
-      margin-top: 0;
-    }
-
-    .field {
-      margin-bottom: 12px;
-    }
-
-    .field-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .field-row.zip-city {
-      grid-template-columns: 115px 1fr;
-    }
-
-    label {
-      display: block;
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--muted);
-      margin-bottom: 5px;
-    }
-
-    input[type="text"],
-    select {
-      width: 100%;
-      padding: 9px 11px;
-      font-size: 14px;
-      color: var(--text);
-      background: #fcfcfb;
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      outline: none;
-      transition: border-color 0.15s ease, background-color 0.15s ease;
-    }
-
-    input[type="text"]:focus,
-    select:focus {
-      border-color: var(--accent);
-      background: #ffffff;
-    }
-
-    .range-wrap {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    input[type="range"] {
-      flex: 1;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
-    .range-val {
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text);
-      min-width: 44px;
-      text-align: right;
-    }
-
-    .actions {
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-      margin-top: 20px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-    }
-
-    .btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 9px;
-    }
-
-    button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 10px 14px;
-      font-size: 13.5px;
-      font-weight: 500;
-      border-radius: 7px;
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
-    }
-
-    button:active {
-      transform: translateY(1px);
-    }
-
-    button svg {
-      width: 16px;
-      height: 16px;
-      flex-shrink: 0;
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #ffffff;
-    }
-
-    .btn-primary:hover {
-      background: var(--accent-hover);
-    }
-
-    .btn-secondary {
-      background: #ffffff;
-      color: var(--text);
-      border-color: var(--border);
-    }
-
-    .btn-secondary:hover {
-      background: #f2f1ed;
-    }
-
-    .status-msg {
-      min-height: 18px;
-      font-size: 12px;
-      color: var(--success);
-      text-align: center;
-      margin-top: 8px;
-      opacity: 0;
-      transition: opacity 0.2s ease;
-    }
-
-    .status-msg.visible {
-      opacity: 1;
-    }
-
-    /* Preview Column */
-    .preview-column {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .preview-meta {
-      width: 100%;
-      max-width: 640px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12.5px;
-      color: var(--muted);
-      padding: 0 2px;
-    }
-
-    .a4-wrapper {
-      width: 100%;
-      max-width: 640px;
-    }
-
-    .a4-sheet {
-      width: 100%;
-      aspect-ratio: 210 / 297;
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
-      padding: calc(10 / 210 * 100%);
-      overflow: hidden;
-    }
-
-    .label-grid {
-      width: 100%;
-      height: 100%;
-      display: grid;
-      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-      grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
-      border-collapse: collapse;
-    }
-
-    .label-cell {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: calc(4 * var(--preview-scale) * 3.7795px) calc(5 * var(--preview-scale) * 3.7795px);
-      font-family: Helvetica, Arial, sans-serif;
-      font-size: calc(var(--font-pt) * 1.3333px * var(--preview-scale));
-      line-height: 1.35;
-      color: #111111;
-      overflow: hidden;
-      word-break: break-word;
-    }
-
-    .label-cell.is-placeholder {
-      color: #9aa0a6;
-    }
-
-    .label-title {
-      font-weight: 700;
-      margin-bottom: 0.18em;
-    }
-
-    /* Cut line styles */
-    .label-grid.cut-dashed {
-      border-top: 1px dashed #b5b5b5;
-      border-left: 1px dashed #b5b5b5;
-    }
-    .label-grid.cut-dashed .label-cell {
-      border-right: 1px dashed #b5b5b5;
-      border-bottom: 1px dashed #b5b5b5;
-    }
-
-    .label-grid.cut-solid {
-      border-top: 1px solid #d0d0d0;
-      border-left: 1px solid #d0d0d0;
-    }
-    .label-grid.cut-solid .label-cell {
-      border-right: 1px solid #d0d0d0;
-      border-bottom: 1px solid #d0d0d0;
-    }
-
-    .crop-svg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-    }
-
-    @media (max-width: 920px) {
-      .app {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    /* Exact A4 Print Mode */
-    @page {
-      size: A4 portrait;
-      margin: 0;
-    }
-
-    @media print {
-      html, body {
-        width: 210mm;
-        height: 297mm;
-        margin: 0;
-        padding: 0;
-        background: #ffffff;
-        overflow: hidden;
-      }
-
-      .app {
-        display: block;
-        max-width: none;
-        padding: 0;
-        margin: 0;
-      }
-
-      .panel,
-      .preview-meta {
-        display: none !important;
-      }
-
-      .preview-column,
-      .a4-wrapper {
-        display: block;
-        width: 210mm;
-        height: 297mm;
-        max-width: none;
-        margin: 0;
-        padding: 0;
-      }
-
-      .a4-sheet {
-        width: 210mm;
-        height: 297mm;
-        aspect-ratio: auto;
-        border: none;
-        border-radius: 0;
-        box-shadow: none;
-        padding: 10mm;
-      }
-
-      .label-cell {
-        padding: 3.5mm 4.5mm;
-        font-size: calc(var(--font-pt) * 1pt);
-      }
-
-      .label-cell.is-placeholder {
-        color: #111111;
-      }
-    }
-  </style>
-</head>
-<body>
-  <div class="app">
-    <!-- Left Form Panel -->
-    <aside class="panel">
-      <div class="panel-header">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="4" width="18" height="16" rx="2"></rect>
-          <path d="M7 9h10M7 13h6M7 17h4"></path>
-        </svg>
-        <h1>მისამართის ეტიკეტები (A4)</h1>
-      </div>
-
-      <form id="labelForm" autocomplete="off">
-        <div class="section-label">მონაცემები</div>
-
-        <div class="field">
-          <label for="title">სათაური (არასავალდებულო)</label>
-          <input type="text" id="title" value="Absender:" placeholder="Absender:" />
-        </div>
-
-        <div class="field-row">
-          <div class="field">
-            <label for="lastName">გვარი (Name)</label>
-            <input type="text" id="lastName" placeholder="Mustermann" />
-          </div>
-          <div class="field">
-            <label for="firstName">სახელი (Vorname)</label>
-            <input type="text" id="firstName" placeholder="Max" />
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="street">მისამართი (Adresse)</label>
-          <input type="text" id="street" placeholder="Musterstraße 12" />
-        </div>
-
-        <div class="field-row zip-city">
-          <div class="field">
-            <label for="zip">ინდექსი (PLZ)</label>
-            <input type="text" id="zip" placeholder="10115" />
-          </div>
-          <div class="field">
-            <label for="city">ქალაქი (Stadt)</label>
-            <input type="text" id="city" placeholder="Berlin" />
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="country">ქვეყანა (Land)</label>
-          <input type="text" id="country" placeholder="Deutschland" />
-        </div>
-
-        <div class="section-label">განლაგება A4 ფურცელზე</div>
-
-        <div class="field-row">
-          <div class="field">
-            <label for="cols">სვეტები</label>
-            <select id="cols">
-              <option value="2">2 სვეტი</option>
-              <option value="3" selected>3 სვეტი</option>
-              <option value="4">4 სვეტი</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="rows">რიგები</label>
-            <select id="rows">
-              <option value="5">5 რიგი</option>
-              <option value="6">6 რიგი</option>
-              <option value="7">7 რიგი</option>
-              <option value="8" selected>8 რიგი</option>
-              <option value="9">9 რიგი</option>
-              <option value="10">10 რიგი</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="cutStyle">საჭრელი ხაზები</label>
-          <select id="cutStyle">
-            <option value="dashed" selected>წყვეტილი ხაზი</option>
-            <option value="crop">კუთხის ნიშნულები</option>
-            <option value="solid">წვრილი მთლიანი ხაზი</option>
-            <option value="none">ხაზების გარეშე</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="fontSize">შრიფტის ზომა</label>
-          <div class="range-wrap">
-            <input type="range" id="fontSize" min="7.5" max="13" step="0.5" value="9.5" />
-            <span class="range-val" id="fontSizeVal">9.5 pt</span>
-          </div>
-        </div>
-
-        <div class="actions">
-          <button type="submit" class="btn-primary">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-              <polyline points="17 21 17 13 7 13 7 21"></polyline>
-              <polyline points="7 3 7 8 15 8"></polyline>
-            </svg>
-            შენახვა და განახლება
-          </button>
-
-          <div class="btn-row">
-            <button type="button" id="downloadPdfBtn" class="btn-secondary">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
-              </svg>
-              PDF ჩამოტვირთვა
-            </button>
-
-            <button type="button" id="printBtn" class="btn-secondary">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="6 9 6 2 18 2 18 9"></polyline>
-                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-                <rect x="6" y="14" width="12" height="8"></rect>
-              </svg>
-              ბეჭდვა
-            </button>
-          </div>
-        </div>
-
-        <div id="statusMsg" class="status-msg"></div>
-      </form>
-    </aside>
-
-    <!-- Right A4 Live Preview -->
-    <main class="preview-column">
-      <div class="preview-meta">
-        <span>წინასწარი ნახვა · A4 (210 × 297 მმ)</span>
-        <span id="gridMeta">24 ეტიკეტი (63.3 × 34.6 მმ)</span>
-      </div>
-
-      <div class="a4-wrapper">
-        <div class="a4-sheet" id="a4Sheet">
-          <div class="label-grid cut-dashed" id="labelGrid"></div>
-        </div>
-      </div>
-    </main>
-  </div>
-
-  <script>
-    const STORAGE_KEY = "absender_a4_generator_v1";
-    const PAGE_W_MM = 210;
-    const PAGE_H_MM = 297;
-    const MARGIN_MM = 10;
-
-    const els = {
-      form: document.getElementById("labelForm"),
-      title: document.getElementById("title"),
-      lastName: document.getElementById("lastName"),
-      firstName: document.getElementById("firstName"),
-      street: document.getElementById("street"),
-      zip: document.getElementById("zip"),
-      city: document.getElementById("city"),
-      country: document.getElementById("country"),
-      cols: document.getElementById("cols"),
-      rows: document.getElementById("rows"),
-      cutStyle: document.getElementById("cutStyle"),
-      fontSize: document.getElementById("fontSize"),
-      fontSizeVal: document.getElementById("fontSizeVal"),
-      a4Sheet: document.getElementById("a4Sheet"),
-      labelGrid: document.getElementById("labelGrid"),
-      gridMeta: document.getElementById("gridMeta"),
-      statusMsg: document.getElementById("statusMsg"),
-      downloadPdfBtn: document.getElementById("downloadPdfBtn"),
-      printBtn: document.getElementById("printBtn")
-    };
-
-    function getFormData() {
-      return {
-        title: els.title.value.trim(),
-        lastName: els.lastName.value.trim(),
-        firstName: els.firstName.value.trim(),
-        street: els.street.value.trim(),
-        zip: els.zip.value.trim(),
-        city: els.city.value.trim(),
-        country: els.country.value.trim(),
-        cols: parseInt(els.cols.value, 10),
-        rows: parseInt(els.rows.value, 10),
-        cutStyle: els.cutStyle.value,
-        fontSize: parseFloat(els.fontSize.value)
-      };
-    }
-
-    function buildLines(data) {
-      const hasUserData = Boolean(
-        data.lastName || data.firstName || data.street || data.zip || data.city || data.country
-      );
-
-      if (!hasUserData) {
-        return {
-          isPlaceholder: true,
-          title: data.title || "Absender:",
-          lines: [
-            "Name, Vorname",
-            "Adresse",
-            "Postleitzahl, Stadt",
-            "Land"
-          ]
-        };
-      }
-
-      const nameLine = [data.lastName, data.firstName].filter(Boolean).join(", ");
-      const cityLine = [data.zip, data.city].filter(Boolean).join(", ");
-      const lines = [nameLine, data.street, cityLine, data.country].filter(Boolean);
-
-      return {
-        isPlaceholder: false,
-        title: data.title,
-        lines
-      };
-    }
-
-    function escapeHtml(str) {
-      return str
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function cropMarksSvg() {
-      return `
-        <svg class="crop-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-          <path d="M0 7 V0 H7 M93 0 H100 V7 M100 93 V100 H93 M7 100 H0 V93"
-                fill="none" stroke="#999999" stroke-width="0.9"
-                vector-effect="non-scaling-stroke" />
-        </svg>`;
-    }
-
-    function renderGrid() {
-      const data = getFormData();
-      const content = buildLines(data);
-      const total = data.cols * data.rows;
-
-      const cellW = ((PAGE_W_MM - MARGIN_MM * 2) / data.cols).toFixed(1);
-      const cellH = ((PAGE_H_MM - MARGIN_MM * 2) / data.rows).toFixed(1);
-
-      els.fontSizeVal.textContent = `${data.fontSize} pt`;
-      els.gridMeta.textContent = `${total} ეტიკეტი (${cellW} × ${cellH} მმ)`;
-
-      document.documentElement.style.setProperty("--cols", data.cols);
-      document.documentElement.style.setProperty("--rows", data.rows);
-      document.documentElement.style.setProperty("--font-pt", data.fontSize);
-
-      els.labelGrid.className = `label-grid cut-${data.cutStyle}`;
-
-      const titleHtml = content.title
-        ? `<div class="label-title">${escapeHtml(content.title)}</div>`
-        : "";
-      const bodyHtml = content.lines
-        .map((line) => `<div>${escapeHtml(line)}</div>`)
-        .join("");
-      const cropHtml = data.cutStyle === "crop" ? cropMarksSvg() : "";
-      const placeholderClass = content.isPlaceholder ? " is-placeholder" : "";
-
-      const cellMarkup = `<div class="label-cell${placeholderClass}">${cropHtml}${titleHtml}${bodyHtml}</div>`;
-      els.labelGrid.innerHTML = cellMarkup.repeat(total);
-    }
-
-    function updatePreviewScale() {
-      const widthPx = els.a4Sheet.getBoundingClientRect().width;
-      const a4At96Dpi = 793.7;
-      document.documentElement.style.setProperty("--preview-scale", (widthPx / a4At96Dpi).toFixed(4));
-    }
-
-    function showStatus(text) {
-      els.statusMsg.textContent = text;
-      els.statusMsg.classList.add("visible");
-      clearTimeout(showStatus._timer);
-      showStatus._timer = setTimeout(() => {
-        els.statusMsg.classList.remove("visible");
-      }, 2600);
-    }
-
-    function saveData() {
-      const data = getFormData();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      renderGrid();
-      showStatus("მონაცემები შენახულია და გვერდი განახლდა");
-    }
-
-    function loadData() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        if (!saved) return;
-        if (saved.title !== undefined) els.title.value = saved.title;
-        if (saved.lastName) els.lastName.value = saved.lastName;
-        if (saved.firstName) els.firstName.value = saved.firstName;
-        if (saved.street) els.street.value = saved.street;
-        if (saved.zip) els.zip.value = saved.zip;
-        if (saved.city) els.city.value = saved.city;
-        if (saved.country) els.country.value = saved.country;
-        if (saved.cols) els.cols.value = saved.cols;
-        if (saved.rows) els.rows.value = saved.rows;
-        if (saved.cutStyle) els.cutStyle.value = saved.cutStyle;
-        if (saved.fontSize) els.fontSize.value = saved.fontSize;
-      } catch (_) {}
-    }
-
-    function generatePdf() {
-      const data = getFormData();
-      const content = buildLines(data);
-      const allText = [content.title, ...content.lines].join(" ");
-
-      // თუ ტექსტი შეიცავს არა-ლათინურ სიმბოლოებს (მაგ. ქართულს) ან ოფლაინ ხარ, იხსნება ბეჭდვის/PDF დიალოგი
-      const hasNonLatin1 = /[^\u0000-\u00FF]/.test(allText);
-      if (hasNonLatin1 || !window.jspdf || !window.jspdf.jsPDF) {
-        showStatus("აირჩიე 'Save as PDF' ბეჭდვის ფანჯარაში");
-        window.print();
-        return;
-      }
-
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-
-      const usableW = PAGE_W_MM - MARGIN_MM * 2;
-      const usableH = PAGE_H_MM - MARGIN_MM * 2;
-      const cellW = usableW / data.cols;
-      const cellH = usableH / data.rows;
-      const padX = 4.5;
-
-      const fontPt = data.fontSize;
-      const lineHeightMm = fontPt * 0.352778 * 1.38;
-
-      // საჭრელი ხაზების დახატვა
-      if (data.cutStyle === "dashed" || data.cutStyle === "solid") {
-        doc.setDrawColor(data.cutStyle === "dashed" ? 165 : 195);
-        doc.setLineWidth(0.2);
-        if (typeof doc.setLineDashPattern === "function") {
-          doc.setLineDashPattern(data.cutStyle === "dashed" ? [1.8, 1.8] : [], 0);
-        }
-
-        for (let c = 0; c <= data.cols; c++) {
-          const x = MARGIN_MM + c * cellW;
-          doc.line(x, MARGIN_MM, x, MARGIN_MM + usableH);
-        }
-        for (let r = 0; r <= data.rows; r++) {
-          const y = MARGIN_MM + r * cellH;
-          doc.line(MARGIN_MM, y, MARGIN_MM + usableW, y);
-        }
-        if (typeof doc.setLineDashPattern === "function") {
-          doc.setLineDashPattern([], 0);
-        }
-      } else if (data.cutStyle === "crop") {
-        doc.setDrawColor(135);
-        doc.setLineWidth(0.2);
-        const tick = 2.4;
-        for (let c = 0; c <= data.cols; c++) {
-          for (let r = 0; r <= data.rows; r++) {
-            const x = MARGIN_MM + c * cellW;
-            const y = MARGIN_MM + r * cellH;
-            const x1 = c === 0 ? x : x - tick;
-            const x2 = c === data.cols ? x : x + tick;
-            const y1 = r === 0 ? y : y - tick;
-            const y2 = r === data.rows ? y : y + tick;
-            doc.line(x1, y, x2, y);
-            doc.line(x, y1, x, y2);
-          }
-        }
-      }
-
-      // ტექსტის განაწილება თითოეულ უჯრაში
-      doc.setTextColor(17, 17, 17);
-      doc.setFontSize(fontPt);
-
-      const maxTextW = cellW - padX * 2;
-      const styledLines = [];
-
-      if (content.title) {
-        doc.setFont("helvetica", "bold");
-        doc.splitTextToSize(content.title, maxTextW).forEach((l) => {
-          styledLines.push({ text: l, bold: true });
-        });
-      }
-
-      doc.setFont("helvetica", "normal");
-      content.lines.forEach((line) => {
-        doc.splitTextToSize(line, maxTextW).forEach((l) => {
-          styledLines.push({ text: l, bold: false });
-        });
-      });
-
-      const blockH = styledLines.length * lineHeightMm;
-
-      for (let r = 0; r < data.rows; r++) {
-        for (let c = 0; c < data.cols; c++) {
-          const cellX = MARGIN_MM + c * cellW;
-          const cellY = MARGIN_MM + r * cellH;
-          let y = cellY + (cellH - blockH) / 2 + fontPt * 0.352778 * 0.85;
-
-          styledLines.forEach((item) => {
-            doc.setFont("helvetica", item.bold ? "bold" : "normal");
-            doc.text(item.text, cellX + padX, y);
-            y += lineHeightMm;
-          });
-        }
-      }
-
-      const fileName = data.lastName
-        ? `Absender_${data.lastName.replace(/\s+/g, "_")}.pdf`
-        : "Absender_Etiketten.pdf";
-      doc.save(fileName);
-      showStatus(`ფაილი ${fileName} ჩამოიტვირთა`);
-    }
-
-    // Events
-    els.form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      saveData();
-    });
-
-    els.form.querySelectorAll("input, select").forEach((el) => {
-      el.addEventListener("input", renderGrid);
-      el.addEventListener("change", renderGrid);
-    });
-
-    els.downloadPdfBtn.addEventListener("click", generatePdf);
-    els.printBtn.addEventListener("click", () => window.print());
-
-    new ResizeObserver(updatePreviewScale).observe(els.a4Sheet);
-
-    loadData();
-    renderGrid();
-    updatePreviewScale();
-  </script>
-</body>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="theme-color" content="#101a2b">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+        <title>EINS | Strom Monitor</title>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+        <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+        <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+        <style>
+            :root {
+                --bg: #eef2f8;
+                --panel: #ffffff;
+                --panel2: #f5f7fc;
+                --line: #dce3ee;
+                --text: #172238;
+                --muted: #738099;
+                --cyan: #5b55d9;
+                --blue: #2876c7;
+                --green: #21865b;
+                --red: #d83d55;
+                --amber: #a97813;
+                --shadow: 0 10px 30px #182b4912
+            }
+
+            * {
+                box-sizing: border-box
+            }
+
+            body {
+                margin: 0;
+                background: var(--bg);
+                color: var(--text);
+                font-family: Manrope,"Noto Sans Georgian",sans-serif;
+                min-height: 100vh
+            }
+
+            button,input {
+                font: inherit
+            }
+
+            button {
+                cursor: pointer
+            }
+
+            #login {
+                min-height: 100vh;
+                display: grid;
+                place-items: center;
+                position: relative;
+                overflow: hidden;
+                padding: 24px;
+                background: radial-gradient(ellipse at 20% 15%,#263d63 0%,#121e34 45%,#0b1425 100%)
+            }
+
+            #particles-js {
+                position: absolute;
+                inset: 0;
+                z-index: 0;
+                opacity: .85
+            }
+
+            #particles-js canvas {
+                position: absolute;
+                inset: 0;
+                z-index: 0
+            }
+
+            .login-card {
+                position: relative;
+                z-index: 2;
+                width: min(410px,100%);
+                padding: 36px;
+                border: 1px solid #ffffff35;
+                background: #ffffffed;
+                backdrop-filter: blur(14px);
+                border-radius: 20px;
+                box-shadow: 0 22px 70px #29415b18
+            }
+
+            .brand {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                margin-bottom: 26px
+            }
+
+            .login-card>h2 {
+                text-align: center;
+                margin: 8px 0 24px;
+                color: #172238;
+                font-size: 25px;
+                letter-spacing: .4px
+            }
+
+            .brand-mark {
+                width: 48px;
+                height: 48px;
+                flex: none
+            }
+
+            .brand h1 {
+                font-size: 21px;
+                letter-spacing: .2px;
+                margin: 0;
+                color: #1b2b40
+            }
+
+            .sub {
+                color: var(--muted);
+                font-size: 13px;
+                margin: 0 0 23px
+            }
+
+            .field {
+                display: block;
+                margin: 14px 0
+            }
+
+            .field input,.toolbar input,.entry-form input,.param-input {
+                width: 100%;
+                background: #fff;
+                border: 1px solid #d6e0eb;
+                border-radius: 10px;
+                padding: 13px 14px;
+                color: var(--text);
+                outline: none
+            }
+
+            .field input:focus,.toolbar input:focus,.entry-form input:focus,.param-input:focus {
+                border-color: var(--cyan);
+                box-shadow: 0 0 0 3px #168f9118
+            }
+
+            .primary {
+                border: 0;
+                border-radius: 10px;
+                padding: 13px 18px;
+                background: linear-gradient(100deg,#5b55d9,#2876c7);
+                color: white;
+                font-weight: 700;
+                width: 100%;
+                margin-top: 8px
+            }
+
+            .error {
+                color: var(--red);
+                font-size: 12px;
+                min-height: 18px;
+                margin-top: 12px
+            }
+
+            #app {
+                display: none;
+                padding: 8px 1cm 48px;
+                max-width: 1800px;
+                margin: auto
+            }
+
+            .topbar {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 16px;
+                margin-bottom: 20px
+            }
+
+            .top-brand {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                margin-left: -1cm
+            }
+
+            .top-brand .brand-mark {
+                width: 40px;
+                height: 40px
+            }
+
+            .top-brand h1 {
+                font-size: 19px;
+                margin: 0;
+                font-weight: 650;
+                letter-spacing: .1px
+            }
+
+            .top-actions {
+                display: flex;
+                align-items: center;
+                gap: 10px
+            }
+
+            .status {
+                border: 1px solid #b9e2d2;
+                color: var(--green);
+                background: #effaf5;
+                border-radius: 30px;
+                padding: 7px 11px;
+                font-size: 11px
+            }
+
+            .ghost {
+                border: 1px solid var(--line);
+                background: #fff;
+                color: #40536b;
+                border-radius: 9px;
+                padding: 9px 13px
+            }
+
+            .heading {
+                display: flex;
+                justify-content: space-between;
+                align-items: end;
+                gap: 15px;
+                margin: 4px 0 17px
+            }
+
+            .heading h2 {
+                font-size: 23px;
+                margin: 0
+            }
+
+            .heading p {
+                font-size: 13px;
+                color: var(--muted);
+                margin: 6px 0 0
+            }
+
+            .grid {
+                display: grid;
+                grid-template-columns: repeat(5,minmax(0,1fr));
+                gap: 13px;
+                width: 100%
+            }
+
+            .metric {
+                background: var(--panel);
+                border: 1px solid var(--line);
+                border-radius: 14px;
+                padding: 17px;
+                min-height: 128px;
+                position: relative;
+                box-shadow: var(--shadow)
+            }
+
+            .metric .label {
+                font-size: 12px;
+                color: var(--muted);
+                margin-bottom: 12px
+            }
+
+            .metric .value {
+                font-size: clamp(22px,2vw,29px);
+                font-weight: 700;
+                letter-spacing: -.5px
+            }
+
+            .metric .note {
+                font-size: 11px;
+                color: var(--muted);
+                margin-top: 8px
+            }
+
+            .metric.projection {
+                transition: background .3s,border-color .3s
+            }
+
+            .metric.projection.good {
+                background: #e5f7ec;
+                border-color: #a8dfbd
+            }
+
+            .metric.projection.bad {
+                background: #fff0f2;
+                border-color: #f1a4ae;
+                animation: redPulse 1s ease-in-out infinite alternate
+            }
+
+            @keyframes redPulse {
+                from {
+                    box-shadow: 0 0 0 0 #e23e5550
+                }
+
+                to {
+                    box-shadow: 0 0 0 7px #e23e5500
+                }
+            }
+
+            .rolling {
+                display: inline-block;
+                animation: rollIn .55s cubic-bezier(.2,.8,.2,1)
+            }
+
+            @keyframes rollIn {
+                from {
+                    transform: translateY(-65%);
+                    opacity: .2
+                }
+
+                to {
+                    transform: translateY(0);
+                    opacity: 1
+                }
+            }
+
+            .accent {
+                color: #4779d5
+            }
+
+            .positive {
+                color: var(--green)!important
+            }
+
+            .negative {
+                color: var(--red)!important
+            }
+
+            .panel {
+                background: var(--panel);
+                border: 1px solid var(--line);
+                border-radius: 14px;
+                padding: 19px;
+                margin-top: 15px;
+                min-width: 0;
+                box-shadow: var(--shadow)
+            }
+
+            .panel-head {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 12px;
+                margin-bottom: 15px
+            }
+
+            .panel h3 {
+                font-size: 15px;
+                margin: 0
+            }
+
+            .panel small {
+                color: var(--muted)
+            }
+
+            .toolbar {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                flex-wrap: wrap
+            }
+
+            .toolbar label {
+                font-size: 11px;
+                color: var(--muted)
+            }
+
+            .toolbar input {
+                width: 145px;
+                padding: 9px 10px;
+                font-size: 12px
+            }
+
+            .chart-wrap {
+                height: 300px;
+                position: relative
+            }
+
+            .two-col {
+                display: grid;
+                grid-template-columns: 1fr;
+                gap: 15px
+            }
+
+            .info-list {
+                display: grid;
+                gap: 11px
+            }
+
+            .info-row {
+                display: flex;
+                justify-content: space-between;
+                gap: 12px;
+                border-bottom: 1px solid #edf1f5;
+                padding-bottom: 9px;
+                font-size: 12px
+            }
+
+            .info-row:last-child {
+                border: 0;
+                padding: 0
+            }
+
+            .info-row span {
+                color: var(--muted)
+            }
+
+            .info-row strong {
+                font-weight: 600;
+                text-align: right
+            }
+
+            .table-wrap {
+                overflow: auto
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 12px;
+                min-width: 540px
+            }
+
+            th,td {
+                text-align: left;
+                padding: 11px 9px;
+                border-bottom: 1px solid #edf1f5
+            }
+
+            th {
+                color: var(--muted);
+                font-weight: 550
+            }
+
+            td {
+                color: #33465d
+            }
+
+            .delete,.edit {
+                border: 1px solid #e6c9ce;
+                background: #fff7f8;
+                color: #bd4051;
+                border-radius: 7px;
+                padding: 5px 9px
+            }
+
+            .edit {
+                border-color: #cddbf0;
+                background: #f3f7fd;
+                color: #416eb7;
+                margin-right: 5px
+            }
+
+            .notice {
+                font-size: 11px;
+                line-height: 1.6;
+                color: var(--muted);
+                margin-top: 13px
+            }
+
+            .footer {
+                color: #98a5b5;
+                text-align: center;
+                font-size: 10px;
+                margin-top: 22px
+            }
+
+            .modal-backdrop {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: #101a2bcc;
+                z-index: 20;
+                align-items: center;
+                justify-content: center;
+                padding: 1cm
+            }
+
+            .modal-backdrop.open {
+                display: flex
+            }
+
+            .modal {
+                width: 100%;
+                height: 100%;
+                max-height: 100%;
+                overflow: auto;
+                background: #fff;
+                border-radius: 18px;
+                border: 1px solid #dbe4ed;
+                box-shadow: 0 24px 80px #10243d40;
+                padding: 24px
+            }
+
+            .modal-head {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 12px;
+                margin-bottom: 18px
+            }
+
+            .modal-head h2 {
+                font-size: 20px;
+                margin: 0
+            }
+
+            .close {
+                border: 1px solid var(--line);
+                background: #f7f9fc;
+                border-radius: 9px;
+                padding: 7px 11px;
+                color: #40536b
+            }
+
+            .entry-form {
+                display: grid;
+                grid-template-columns: 1fr 1fr auto;
+                gap: 10px;
+                align-items: end
+            }
+
+            .entry-form label {
+                font-size: 11px;
+                color: var(--muted)
+            }
+
+            .entry-form input {
+                display: block;
+                margin-top: 6px;
+                padding: 11px
+            }
+
+            .entry-form button {
+                background: #5b55d9;
+                color: white;
+                border: 0;
+                border-radius: 10px;
+                padding: 12px 18px;
+                font-weight: 650;
+                width: 100%
+            }
+
+            .secondary-btn {
+                background: #f3f6fa!important;
+                color: #40536b!important;
+                border: 1px solid var(--line)!important
+            }
+
+            .settings-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 14px
+            }
+
+            .setting-card {
+                border: 1px solid var(--line);
+                border-radius: 12px;
+                padding: 15px;
+                background: #fbfcfe
+            }
+
+            .setting-card h3 {
+                margin: 0 0 12px;
+                font-size: 14px
+            }
+
+            .setting-card p {
+                font-size: 11px;
+                color: var(--muted);
+                line-height: 1.5;
+                margin: 8px 0 0
+            }
+
+            .toast-area {
+                position: fixed;
+                right: 22px;
+                bottom: 22px;
+                z-index: 50;
+                display: flex;
+                flex-direction: column;
+                gap: 9px;
+                align-items: flex-end;
+                pointer-events: none
+            }
+
+            .toast {
+                min-width: 250px;
+                max-width: min(390px,calc(100vw - 32px));
+                padding: 13px 16px;
+                border-radius: 11px;
+                background: #fff;
+                border: 1px solid #e1e8f0;
+                box-shadow: 0 12px 35px #20344d25;
+                color: #34465d;
+                font-size: 13px;
+                animation: toastIn .35s ease-out both;
+                pointer-events: auto
+            }
+
+            .toast.error-toast {
+                border-left: 4px solid var(--red)
+            }
+
+            .toast.success-toast {
+                border-left: 4px solid var(--green)
+            }
+
+            @keyframes toastIn {
+                from {
+                    transform: translateY(28px);
+                    opacity: 0
+                }
+
+                to {
+                    transform: translateY(0);
+                    opacity: 1
+                }
+            }
+
+            @keyframes toastOut {
+                to {
+                    transform: translateY(15px);
+                    opacity: 0
+                }
+            }
+
+            .loading {
+                display: inline-block;
+                width: 17px;
+                height: 17px;
+                border: 2px solid #ffffff70;
+                border-top-color: #fff;
+                border-radius: 50%;
+                animation: spin .7s linear infinite;
+                vertical-align: middle;
+                margin-right: 8px
+            }
+
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg)
+                }
+            }
+
+            button:disabled {
+                opacity: .65;
+                cursor: wait
+            }
+
+            @media(max-width: 1050px) {
+                .grid {
+                    grid-template-columns:repeat(3,minmax(0,1fr))
+                }
+            }
+
+            @media(max-width: 650px) {
+                #app {
+                    padding:10px 14px 35px
+                }
+
+                .top-brand {
+                    margin-left: 0
+                }
+
+                .topbar {
+                    align-items: flex-start
+                }
+
+                .status {
+                    display: none
+                }
+
+                .heading {
+                    align-items: flex-start;
+                    flex-direction: column
+                }
+
+                .grid {
+                    grid-template-columns: 1fr 1fr;
+                    gap: 9px
+                }
+
+                .entry-form {
+                    grid-template-columns: 1fr
+                }
+
+                .metric {
+                    padding: 13px;
+                    min-height: 118px
+                }
+
+                .metric .value {
+                    font-size: 21px
+                }
+
+                .panel {
+                    padding: 14px
+                }
+
+                .toolbar {
+                    width: 100%
+                }
+
+                .toolbar input {
+                    width: calc(50% - 7px)
+                }
+
+                .chart-wrap {
+                    height: 250px
+                }
+
+                .settings-grid {
+                    grid-template-columns: 1fr
+                }
+
+                .modal {
+                    padding: 17px
+                }
+
+                .modal-backdrop {
+                    padding: 10px
+                }
+
+                .toast-area {
+                    right: 12px;
+                    bottom: 12px
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <section id="login">
+            <div id="particles-js"></div>
+            <div class="login-card">
+                <div class="brand">
+                    <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                        <rect x="5" y="5" width="54" height="54" rx="16" stroke="#625ce0" stroke-width="3"/>
+                        <path d="M37 9 19 35h12l-4 20 19-29H33l4-17Z" fill="#625ce0"/>
+                        <path d="M11 45h10M43 49h10" stroke="#2876c7" stroke-width="3" stroke-linecap="round"/>
+                    </svg>
+                    <div>
+                        <h1>Strom Monitor</h1>
+                    </div>
+                </div>
+                <h2>ავტორიზაცია</h2>
+                <p class="sub"> </p>
+                <label class="field">
+                    <input id="username" autocomplete="username" placeholder="მომხმარებელი">
+                </label>
+                <label class="field">
+                    <input id="password" type="password" autocomplete="current-password" placeholder="პაროლი">
+                </label>
+                <button class="primary" id="loginBtn">ავტორიზაცია</button>
+                <div class="error" id="loginError"></div>
+            </div>
+        </section>
+        <main id="app">
+            <header class="topbar">
+                <div class="top-brand">
+                    <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                        <rect x="5" y="5" width="54" height="54" rx="16" stroke="#625ce0" stroke-width="3"/>
+                        <path d="M37 9 19 35h12l-4 20 19-29H33l4-17Z" fill="#625ce0"/>
+                        <path d="M11 45h10M43 49h10" stroke="#2876c7" stroke-width="3" stroke-linecap="round"/>
+                    </svg>
+                    <div>
+                        <h1>Strom Monitor</h1>
+                    </div>
+                </div>
+                <div class="top-actions">
+                    <button class="ghost" id="settingsBtn">პარამეტრები</button>
+                    <button class="ghost" id="logoutBtn">გასვლა</button>
+                </div>
+            </header>
+            <section class="heading">
+                <div>
+                    <h2>მოხმარების მიმოხილვა</h2>
+                    <p>მრიცხველის მონაცემები და მოხმარების დინამიკა</p>
+                </div>
+            </section>
+            <section class="grid">
+                <article class="metric">
+                    <div class="label">სულ გამოყენებული ელექტროენერგია</div>
+                    <div class="value accent" id="totalUsed">0 kWh</div>
+                    <div class="note" id="remainingNote">დარჩა 1 000 kWh</div>
+                </article>
+                <article class="metric">
+                    <div class="label">დღიური საშუალო მოხმარება</div>
+                    <div class="value" id="dailyAvg">0 kWh</div>
+                    <div class="note">08.10.2026-დან</div>
+                </article>
+                <article class="metric">
+                    <div class="label">მოხმარების დინამიკა</div>
+                    <div class="value" id="trend">—</div>
+                    <div class="note" id="trendNote">წლიურ ლიმიტთან შედარებით</div>
+                </article>
+                <article class="metric">
+                    <div class="label">მიმდინარე მრიცხველის მაჩვენებელი</div>
+                    <div class="value" id="currentMeter">6 260</div>
+                    <div class="note">kWh · მრიცხველის ჩვენება</div>
+                </article>
+                <article class="metric projection" id="projectionCard">
+                    <div class="label">წლიური მოხმარების პროგნოზი</div>
+                    <div class="value" id="annualProjection">0 kWh</div>
+                    <div class="note" id="projectionNote">წლიურ პაკეტთან შედარებით</div>
+                </article>
+            </section>
+            <section class="panel">
+                <div class="panel-head">
+                    <div>
+                        <h3>მოხმარების გრაფიკი</h3>
+                        <small>ფაქტობრივი მოხმარება და წლიური ლიმიტის ტემპი</small>
+                    </div>
+                    <div class="toolbar">
+                        <label>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-label="პერიოდი">
+                                <rect x="3" y="5" width="18" height="16" rx="2"/>
+                                <path d="M16 3v4M8 3v4M3 10h18"/>
+                            </svg>
+                        </label>
+                        <input type="text" id="fromDate" placeholder="დღე.თვე.წელი">
+                        <span style="color:var(--muted)">—</span>
+                        <input type="text" id="toDate" placeholder="დღე.თვე.წელი">
+                    </div>
+                </div>
+                <div class="chart-wrap">
+                    <canvas id="usageChart"></canvas>
+                </div>
+            </section>
+            <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+                <div class="modal">
+                    <div class="modal-head">
+                        <h2 id="settingsTitle">პარამეტრები</h2>
+                        <button class="close" id="closeSettings">დახურვა</button>
+                    </div>
+                    <div class="settings-grid">
+                        <div class="setting-card">
+                            <h3>მრიცხველის ახალი ჩანაწერი</h3>
+                            <div class="entry-form">
+                                <label>
+                                    მაჩვენებელი (kWh)<input id="newReading" type="number" min="6260" step="0.1" placeholder="მაგ. 6352">
+                                </label>
+                                <label>
+                                    თარიღი (დღე.თვე.წელი)<input id="readingDate" type="text" inputmode="numeric" placeholder="09.12.2026">
+                                </label>
+                                <button id="addReading">დამატება</button>
+                            </div>
+                            <p>არსებული მონაცემების შეცვლა შესაძლებელია პირდაპირ ისტორიის ცხრილში.</p>
+                        </div>
+                        <div class="setting-card">
+                            <h3>
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:middle">
+                                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>
+                                    <path d="M8 7h8M8 11h8"/>
+                                </svg>
+                                დამატებითი პარამეტრები
+                            </h3>
+                            <p>მონაცემების სრული ანგარიშის გადმოწერა: ისტორიის ცხრილი, მოხმარების გრაფიკი და ყველა გამოთვლილი მაჩვენებელი.</p>
+                            <button class="ghost" id="exportData">მონაცემების გადმოწერა</button>
+                        </div>
+                    </div>
+                    <div class="panel-head" style="margin-top:22px">
+                        <h3>მრიცხველის ჩანაწერების ისტორია</h3>
+                        <small id="recordCount">0 ჩანაწერი</small>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>თარიღი</th>
+                                    <th>მრიცხველის ჩვენება</th>
+                                    <th>პერიოდის მოხმარება</th>
+                                    <th>სულ მოხმარება</th>
+                                    <th>მოქმედება</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="toast-area" id="toastArea" aria-live="polite"></div>
+            <div class="footer">ენერგიევერბრაუხ · მონაცემები სინქრონდება Firebase-თან</div>
+        </main>
+        <script>
+
+            const firebaseConfig = {
+                apiKey: "AIzaSyDEtQ4Sac1OVA9NZXlym7hRXZF1b4x2xyM",
+                authDomain: "prescription-79426.firebaseapp.com",
+                databaseURL: "https://prescription-79426-default-rtdb.firebaseio.com",
+                projectId: "prescription-79426",
+                storageBucket: "prescription-79426.firebasestorage.app",
+                messagingSenderId: "764525239937",
+                appId: "1:764525239937:web:07ec5d45340e590f8a7780",
+                measurementId: "G-N0DNTNTMY1"
+            };
+            const CONTRACT = {
+                start: '2026-10-08',
+                supplyStart: '2026-11-03',
+                initial: 6260,
+                annual: 1000,
+                unit: 0.3148,
+                base: 190.40,
+                monthly: 42,
+                bonus: 100
+            };
+            const $ = id => document.getElementById(id);
+            const fmt = (n, d=1) => Number(n).toLocaleString('de-DE', {
+                minimumFractionDigits: d,
+                maximumFractionDigits: d
+            });
+            const dateObj = s => new Date(s + 'T12:00:00');
+            const daysBetween = (a, b) => Math.max(1, Math.round((dateObj(b) - dateObj(a)) / 86400000) + 1);
+            const today = () => {
+                const d = new Date();
+                return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
+            }
+            ;
+            const toISO = v => {
+                if (/^\d{4}-\d{2}-\d{2}$/.test(v))
+                    return v;
+                const m = String(v).match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+                return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : ''
+            }
+            ;
+            const showDate = v => {
+                const [y,m,d] = v.split('-');
+                return `${d}.${m}.${y}`
+            }
+            ;
+            function rolling(id, value) {
+                const el = $(id);
+                if (!el)
+                    return;
+                el.innerHTML = `<span class="rolling">${value}</span>`;
+            }
+            let readings = []
+              , chart = null
+              , editingIndex = null
+              , readingsRef = null
+              , dbReady = false
+              , loggedIn = false;
+            let app, db;
+            try {
+                app = firebase.initializeApp(firebaseConfig);
+                db = firebase.database();
+                dbReady = true
+            } catch (e) {
+                console.error(e)
+            }
+            function toast(message, type='error') {
+                const el = document.createElement('div');
+                el.className = 'toast ' + (type === 'success' ? 'success-toast' : 'error-toast');
+                el.textContent = message;
+                $('toastArea').appendChild(el);
+                setTimeout( () => {
+                    el.style.animation = 'toastOut .25s ease-in forwards';
+                    setTimeout( () => el.remove(), 260)
+                }
+                , 3600)
+            }
+            function setBusy(button, busy, label) {
+                if (!button)
+                    return;
+                button.disabled = busy;
+                if (busy)
+                    button.innerHTML = '<span class="loading"></span>' + label;
+                else
+                    button.textContent = label
+            }
+            function showApp() {
+                $('login').style.display = 'none';
+                $('app').style.display = 'block';
+                initDashboard();
+                connectReadings();
+            }
+            function login() {
+                const btn = $('loginBtn')
+                  , username = $('username').value.trim()
+                  , password = $('password').value;
+                if (username !== 'alex' || password !== '2911') {
+                    $('loginError').textContent = 'მომხმარებელი ან პაროლი არასწორია.';
+                    $('password').setAttribute('aria-invalid', 'true');
+                    return
+                }
+                $('loginError').textContent = '';
+                $('password').removeAttribute('aria-invalid');
+                if (!dbReady) {
+                    toast('Firebase ვერ ჩაიტვირთა. შეამოწმე ინტერნეტკავშირი.');
+                    return
+                }
+                setBusy(btn, true, 'მიმდინარეობს შესვლა...');
+                loggedIn = true;
+                showApp();
+                setBusy(btn, false, 'ავტორიზაცია');
+                toast('სისტემაში წარმატებით შეხვედით.', 'success');
+            }
+            $('loginBtn').addEventListener('click', login);
+            $('password').addEventListener('keydown', e => {
+                if (e.key === 'Enter')
+                    login()
+            }
+            );
+            $('username').addEventListener('keydown', e => {
+                if (e.key === 'Enter')
+                    login()
+            }
+            );
+            $('logoutBtn').addEventListener('click', () => {
+                if (readingsRef) {
+                    readingsRef.off();
+                    readingsRef = null
+                }
+                loggedIn = false;
+                readings = [];
+                $('app').style.display = 'none';
+                $('login').style.display = 'grid';
+                $('password').value = '';
+                $('username').value = '';
+                toast('სისტემიდან გამოხვედით.', 'success')
+            }
+            );
+            function initDashboard() {
+                $('fromDate').value = showDate(CONTRACT.start);
+                $('toDate').value = showDate(today());
+                $('readingDate').value = showDate(today());
+                $('fromDate').onchange = render;
+                $('toDate').onchange = render;
+                $('settingsBtn').onclick = openSettings;
+                $('closeSettings').onclick = closeSettings;
+                $('exportData').onclick = exportData;
+                $('settingsModal').onclick = e => {
+                    if (e.target === $('settingsModal'))
+                        closeSettings()
+                }
+                ;
+                $('addReading').onclick = addReading;
+            }
+            async function connectReadings() {
+                if (readingsRef)
+                    readingsRef.off();
+                readingsRef = db.ref('electricity_monitor/readings');
+                readingsRef.on('value', async snapshot => {
+                    const data = snapshot.val();
+                    if (!data) {
+                        readings = [{
+                            date: CONTRACT.start,
+                            meter: CONTRACT.initial
+                        }];
+                        try {
+                            await readingsRef.set(readings)
+                        } catch (e) {
+                            toast('საწყისი მონაცემის შენახვა ვერ მოხერხდა.')
+                        }
+                    } else
+                        readings = Array.isArray(data) ? data : Object.values(data);
+                    readings = readings.filter(r => r && r.date && Number.isFinite(Number(r.meter))).map(r => ({
+                        date: String(r.date),
+                        meter: Number(r.meter)
+                    })).sort( (a, b) => a.date.localeCompare(b.date));
+                    if (!readings.some(r => r.date === CONTRACT.start && r.meter === CONTRACT.initial))
+                        readings.unshift({
+                            date: CONTRACT.start,
+                            meter: CONTRACT.initial
+                        });
+                    render();
+                    if ($('settingsModal').classList.contains('open'))
+                        renderHistory();
+                }
+                , error => toast('მონაცემების წაკითხვა ვერ მოხერხდა: ' + error.message));
+            }
+            function openSettings() {
+                $('settingsModal').classList.add('open');
+                renderHistory()
+            }
+            function closeSettings() {
+                $('settingsModal').classList.remove('open');
+                resetEditor()
+            }
+            function resetEditor() {
+                editingIndex = null;
+                $('newReading').value = '';
+                $('readingDate').value = showDate(today());
+                $('addReading').textContent = 'დამატება'
+            }
+            async function addReading() {
+                const meter = Number($('newReading').value)
+                  , date = toISO($('readingDate').value);
+                if (!date || !Number.isFinite(meter) || meter < CONTRACT.initial) {
+                    toast('შეიყვანე სწორი თარიღი და მრიცხველის მაჩვენებელი.');
+                    return
+                }
+                if (editingIndex === null) {
+                    if (readings.some(r => r.date === date)) {
+                        toast('ამ თარიღზე ჩანაწერი უკვე არსებობს. შეცვალე არსებული ჩანაწერი.');
+                        return
+                    }
+                    const earlier = readings.filter(r => r.date < date).at(-1)
+                      , later = readings.find(r => r.date > date);
+                    if ((earlier && meter < earlier.meter) || (later && meter > later.meter)) {
+                        toast('მაჩვენებელი ქრონოლოგიურ მიმდევრობას არ შეესაბამება.');
+                        return
+                    }
+                } else {
+                    const others = readings.filter( (_, i) => i !== editingIndex)
+                      , earlier = others.filter(r => r.date < date).at(-1)
+                      , later = others.find(r => r.date > date);
+                    if (others.some(r => r.date === date)) {
+                        toast('ამ თარიღზე სხვა ჩანაწერი უკვე არსებობს.');
+                        return
+                    }
+                    if ((earlier && meter < earlier.meter) || (later && meter > later.meter)) {
+                        toast('მაჩვენებელი ქრონოლოგიურ მიმდევრობას არ შეესაბამება.');
+                        return
+                    }
+                }
+                const btn = $('addReading')
+                  , oldIndex = null;
+                setBusy(btn, true, 'ინახება...');
+                try {
+                    let next = [...readings, {
+                        date,
+                        meter
+                    }];
+                    next.sort( (a, b) => a.date.localeCompare(b.date));
+                    await readingsRef.set(next);
+                    readings = next;
+                    resetEditor();
+                    render();
+                    renderHistory();
+                    toast('მრიცხველის მონაცემი Firebase-ში შეინახა.', 'success');
+                } catch (e) {
+                    toast('შენახვა ვერ მოხერხდა. შეამოწმე Firebase Database-ის წესები.')
+                } finally {
+                    setBusy(btn, false, 'დამატება')
+                }
+            }
+            function editReading(i) {
+                const r = readings[i]
+                  , row = $('historyBody').querySelector(`tr[data-index="${i}"]`);
+                if (!row)
+                    return;
+                row.innerHTML = `<td><input class="param-input" id="editDate${i}" value="${showDate(r.date)}" style="width:120px"></td><td><input class="param-input" id="editMeter${i}" type="number" step="0.1" value="${r.meter}" style="width:115px"></td><td colspan="2">ცვლილება აისახება მთელ ისტორიასა და გრაფიკზე</td><td><button class="edit" onclick="saveInline(${i})">შენახვა</button><button class="delete" onclick="renderHistory()">გაუქმება</button></td>`;
+            }
+            async function saveInline(i) {
+                const date = toISO($(`editDate${i}`).value)
+                  , meter = Number($(`editMeter${i}`).value)
+                  , others = readings.filter( (_, j) => j !== i)
+                  , earlier = others.filter(r => r.date < date).at(-1)
+                  , later = others.find(r => r.date > date);
+                if (!date || !Number.isFinite(meter) || meter < CONTRACT.initial || others.some(r => r.date === date) || (earlier && meter < earlier.meter) || (later && meter > later.meter)) {
+                    toast('შეამოწმე თარიღი და მაჩვენებელი: მონაცემები ქრონოლოგიურად უნდა ემთხვეოდეს.');
+                    return
+                }
+                const next = [...readings];
+                next[i] = {
+                    date,
+                    meter
+                };
+                next.sort( (a, b) => a.date.localeCompare(b.date));
+                try {
+                    await readingsRef.set(next);
+                    readings = next;
+                    render();
+                    renderHistory();
+                    toast('ჩანაწერი განახლდა.', 'success')
+                } catch (e) {
+                    toast('ცვლილების შენახვა ვერ მოხერხდა.')
+                }
+            }
+            async function removeReading(i) {
+                if (i === 0) {
+                    toast('საწყისი ჩანაწერის წაშლა შეუძლებელია.');
+                    return
+                }
+                if (!confirm('წავშალოთ ეს ჩანაწერი?'))
+                    return;
+                const next = readings.filter( (_, index) => index !== i);
+                try {
+                    await readingsRef.set(next);
+                    readings = next;
+                    render();
+                    renderHistory();
+                    toast('ჩანაწერი წაიშალა.', 'success')
+                } catch (e) {
+                    toast('ჩანაწერის წაშლა ვერ მოხერხდა.')
+                }
+            }
+            function render() {
+                if (!readings.length)
+                    return;
+                const last = readings[readings.length - 1]
+                  , used = last.meter - CONTRACT.initial;
+                const elapsed = daysBetween(CONTRACT.start, last.date)
+                  , daily = used / elapsed
+                  , pace = CONTRACT.annual / 365
+                  , delta = daily - pace
+                  , remaining = Math.max(0, CONTRACT.annual - used);
+                rolling('totalUsed', fmt(used) + ' kWh');
+                rolling('currentMeter', fmt(last.meter, 1));
+                $('remainingNote').textContent = 'დარჩა ' + fmt(remaining, 1) + ' kWh წლიური პაკეტიდან';
+                rolling('dailyAvg', fmt(daily, 2) + ' kWh');
+                const projected = daily * 365
+                  , good = projected <= CONTRACT.annual;
+                rolling('annualProjection', fmt(projected, 0) + ' kWh');
+                $('projectionCard').className = 'metric projection ' + (good ? 'good' : 'bad');
+                $('projectionNote').textContent = (good ? 'წლიურ ლიმიტში ეტევა' : 'წლიურ ლიმიტს აჭარბებს') + ' · ' + fmt(Math.abs(projected - CONTRACT.annual), 0) + ' kWh';
+                $('trend').textContent = good ? 'დადებითი' : 'უარყოფითი';
+                $('trend').className = 'value ' + (good ? 'positive' : 'negative');
+                $('trendNote').textContent = (good ? 'ლიმიტზე დაბალი ტემპი' : 'ლიმიტზე მაღალი ტემპი') + ' · ' + fmt(Math.abs(delta), 2) + ' kWh/დღე';
+                const from = toISO($('fromDate').value) || CONTRACT.start
+                  , to = toISO($('toDate').value) || last.date
+                  , filtered = readings.filter(r => r.date >= from && r.date <= to);
+                let labels = filtered.map(r => showDate(r.date))
+                  , actual = filtered.map(r => r.meter - CONTRACT.initial)
+                  , target = filtered.map(r => Math.max(0, daysBetween(CONTRACT.start, r.date) - 1) * pace);
+                if (!filtered.length) {
+                    labels = ['მონაცემი არ არის'];
+                    actual = [null];
+                    target = [null]
+                }
+                if (chart)
+                    chart.destroy();
+                chart = new Chart($('usageChart'),{
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [{
+                            label: 'ფაქტობრივი მოხმარება',
+                            data: actual,
+                            borderColor: '#168f91',
+                            backgroundColor: '#168f9118',
+                            fill: true,
+                            tension: .28,
+                            borderWidth: 2.5,
+                            pointRadius: 4
+                        }, {
+                            label: 'წლიური პაკეტის ტემპი',
+                            data: target,
+                            borderColor: '#4779d5',
+                            backgroundColor: 'transparent',
+                            borderDash: [6, 5],
+                            tension: .25,
+                            borderWidth: 2,
+                            pointRadius: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            mode: 'index',
+                            intersect: false
+                        },
+                        plugins: {
+                            legend: {
+                                labels: {
+                                    color: '#64748b',
+                                    usePointStyle: true,
+                                    boxWidth: 8
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: c => c.dataset.label + ': ' + fmt(c.parsed.y, 1) + ' kWh'
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                ticks: {
+                                    color: '#718096',
+                                    maxRotation: 0,
+                                    autoSkip: true
+                                },
+                                grid: {
+                                    color: '#e8edf3'
+                                }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'kWh',
+                                    color: '#718096'
+                                },
+                                ticks: {
+                                    color: '#718096'
+                                },
+                                grid: {
+                                    color: '#e8edf3'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            function exportData() {
+                const last = readings.at(-1) || {
+                    date: CONTRACT.start,
+                    meter: CONTRACT.initial
+                }
+                  , used = last.meter - CONTRACT.initial
+                  , elapsed = daysBetween(CONTRACT.start, last.date)
+                  , daily = used / elapsed
+                  , projection = daily * 365;
+                const rows = readings.map( (r, i) => {
+                    const prev = i ? readings[i - 1].meter : CONTRACT.initial;
+                    return `<tr><td>${showDate(r.date)}</td><td>${fmt(r.meter, 1)}</td><td>${i ? fmt(r.meter - prev, 1) : '0,0'}</td><td>${fmt(r.meter - CONTRACT.initial, 1)}</td></tr>`
+                }
+                ).join('');
+                const chartImage = chart ? chart.toBase64Image() : ''
+                  , html = `<!doctype html><html lang="ka"><meta charset="utf-8"><title>Strom Monitor — სრული ანგარიში</title><style>body{font-family:Arial,sans-serif;margin:32px;color:#172238}h1{color:#39358f}table{border-collapse:collapse;width:100%;margin-top:22px}td,th{border:1px solid #dce3ee;padding:9px;text-align:left}th{background:#eef2f8}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stats div{padding:14px;background:#f2f4fb;border-radius:8px}img{max-width:100%;margin:20px 0}</style><h1>Strom Monitor — სრული ანგარიში</h1><p>ანგარიშის თარიღი: ${showDate(today())}</p><div class="stats"><div>სულ მოხმარება<br><b>${fmt(used, 1)} kWh</b></div><div>დღიური საშუალო<br><b>${fmt(daily, 2)} kWh</b></div><div>წლიური პროგნოზი<br><b>${fmt(projection, 0)} kWh</b></div><div>მიმდინარე ჩვენება<br><b>${fmt(last.meter, 1)} kWh</b></div><div>დარჩენილი პაკეტი<br><b>${fmt(Math.max(0, CONTRACT.annual - used), 1)} kWh</b></div><div>წლიური ლიმიტი<br><b>${fmt(CONTRACT.annual, 0)} kWh</b></div></div><h2>მოხმარების ცვლილების გრაფიკი</h2>${chartImage ? `<img src="${chartImage}">` : '<p>გრაფიკის მონაცემი არ არის.</p>'}<h2>მრიცხველის ისტორია</h2><table><thead><tr><th>თარიღი</th><th>მრიცხველის ჩვენება (kWh)</th><th>პერიოდის მოხმარება (kWh)</th><th>სულ მოხმარება (kWh)</th></tr></thead><tbody>${rows}</tbody></table><p>მონაცემები სინქრონდება Firebase Realtime Database-თან.</p></html>`;
+                const blob = new Blob([html],{
+                    type: 'text/html;charset=utf-8'
+                })
+                  , url = URL.createObjectURL(blob)
+                  , a = document.createElement('a');
+                a.href = url;
+                a.download = 'strom-monitor-report.html';
+                a.click();
+                URL.revokeObjectURL(url);
+                toast('სრული ანგარიში ჩამოიტვირთა.', 'success');
+            }
+
+            function renderHistory() {
+                $('historyBody').innerHTML = readings.map( (r, i) => {
+                    const previous = i ? readings[i - 1].meter : CONTRACT.initial
+                      , period = i ? r.meter - previous : 0
+                      , total = r.meter - CONTRACT.initial;
+                    return `<tr data-index="${i}"><td>${showDate(r.date)}</td><td>${fmt(r.meter, 1)} kWh</td><td>${i ? fmt(period, 1) : '—'} kWh</td><td>${fmt(total, 1)} kWh</td><td><button class="edit" onclick="editReading(${i})">შეცვლა</button>${i ? `<button class="delete" onclick="removeReading(${i})">წაშლა</button>` : 'საწყისი'}</td></tr>`
+                }
+                ).join('');
+                $('recordCount').textContent = readings.length + ' ჩანაწერი';
+            }
+            if (window.particlesJS) {
+                particlesJS('particles-js', {
+                    particles: {
+                        number: {
+                            value: 85,
+                            density: {
+                                enable: true,
+                                value_area: 900
+                            }
+                        },
+                        color: {
+                            value: '#9b9aff'
+                        },
+                        shape: {
+                            type: 'circle'
+                        },
+                        opacity: {
+                            value: .35,
+                            random: true
+                        },
+                        size: {
+                            value: 2,
+                            random: true
+                        },
+                        line_linked: {
+                            enable: true,
+                            distance: 145,
+                            color: '#78b7ff',
+                            opacity: .22,
+                            width: 1
+                        },
+                        move: {
+                            enable: true,
+                            speed: 1.1,
+                            direction: 'none',
+                            random: false,
+                            straight: false,
+                            out_mode: 'out'
+                        }
+                    },
+                    interactivity: {
+                        detect_on: 'canvas',
+                        events: {
+                            onhover: {
+                                enable: true,
+                                mode: 'grab'
+                            },
+                            onclick: {
+                                enable: false
+                            },
+                            resize: true
+                        },
+                        modes: {
+                            grab: {
+                                distance: 150,
+                                line_linked: {
+                                    opacity: .4
+                                }
+                            }
+                        }
+                    },
+                    retina_detect: true
+                })
+            }
+        </script>
+    </body>
 </html>
