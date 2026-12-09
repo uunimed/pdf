@@ -1179,12 +1179,12 @@
             </header>
             <section class="grid">
                 <article class="metric">
-                    <div class="label">სულ გამოყენებული ელექტროენერგია</div>
+                    <div class="label">გამოყენებული</div>
                     <div class="value accent" id="totalUsed">0 kWh</div>
                     <div class="note" id="remainingNote">დარჩა 1 000 kWh</div>
                 </article>
                 <article class="metric">
-                    <div class="label">დღიური საშუალო მოხმარება</div>
+                    <div class="label">დღიური საშ.</div>
                     <div class="value" id="dailyAvg">0 kWh</div>
                     <div class="note" id="dailyRecNote">რეკომენდებული: 2,74 kWh/დღე</div>
                 </article>
@@ -1193,18 +1193,18 @@
                     <div class="value" id="trend">—</div>
                 </article>
                 <article class="metric">
-                    <div class="label">მიმდინარე მრიცხველის მაჩვენებელი</div>
+                    <div class="label">მიმდინარე მაჩვენებელი</div>
                     <div class="value" id="currentMeter">6 260 kWh</div>
                 </article>
                 <article class="metric projection" id="projectionCard">
-                    <div class="label">წლიური მოხმარების პროგნოზი</div>
+                    <div class="label">პროგნოზი</div>
                     <div class="value" id="annualProjection">0 kWh</div>
                 </article>
             </section>
             <section class="panel">
                 <div class="panel-head">
                     <div>
-                        <h3>მოხმარების გრაფიკი</h3>
+                        <h3>დინამიკა</h3>
                     </div>
                     <div class="toolbar">
                         <label>
@@ -1847,7 +1847,7 @@
                     data: {
                         labels,
                         datasets: [{
-                            label: 'ფაქტობრივი მოხმარება',
+                            label: 'ფაქტობრივი',
                             data: actual,
                             borderColor: '#168f91',
                             backgroundColor: '#168f9118',
@@ -1860,7 +1860,7 @@
                             pointHoverBorderColor: '#ffffff',
                             pointHoverBorderWidth: 2
                         }, {
-                            label: 'წლიური პაკეტის ტემპი',
+                            label: 'წლიური ტემპი',
                             data: target,
                             borderColor: '#4779d5',
                             backgroundColor: 'transparent',
@@ -1931,8 +1931,8 @@
 
                                     tooltipEl.innerHTML =
                                         `<div class="ct-title">${dateLabel}</div>` +
-                                        `<div class="ct-row"><span class="ct-label"><span class="ct-dot" style="background:#168f91"></span>ფაქტობრივი მოხმარება</span><span class="ct-val">${fmt(actVal, 1)} kWh</span></div>` +
-                                        `<div class="ct-row"><span class="ct-label"><span class="ct-dot" style="background:#4779d5"></span>წლიური პაკეტის ტემპი</span><span class="ct-val">${fmt(tgtVal, 1)} kWh</span></div>` +
+                                        `<div class="ct-row"><span class="ct-label"><span class="ct-dot" style="background:#168f91"></span>ფაქტობრივი</span><span class="ct-val">${fmt(actVal, 1)} kWh</span></div>` +
+                                        `<div class="ct-row"><span class="ct-label"><span class="ct-dot" style="background:#4779d5"></span>წლიური ტემპი</span><span class="ct-val">${fmt(tgtVal, 1)} kWh</span></div>` +
                                         `<div class="ct-row ct-diff"><span class="ct-label">შედარება წინა ჩვენებასთან</span><span class="ct-val">${diffVal > 0 ? '+' : ''}${fmt(diffVal, 1)} kWh</span></div>`;
 
                                     tooltipEl.classList.add('visible');
@@ -2059,7 +2059,7 @@
                         data: {
                             labels: graphLabels,
                             datasets: [{
-                                label: 'ფაქტობრივი მოხმარება',
+                                label: 'ფაქტობრივი',
                                 data: graphValues,
                                 borderColor: '#168f91',
                                 backgroundColor: '#168f911c',
@@ -2071,7 +2071,7 @@
                                 pointBorderColor: '#ffffff',
                                 pointBorderWidth: 2
                             }, {
-                                label: 'წლიური პაკეტის ტემპი',
+                                label: 'წლიური ტემპი',
                                 data: graphTarget,
                                 borderColor: '#4779d5',
                                 backgroundColor: 'transparent',
@@ -2183,11 +2183,11 @@
                         `<span style="font-size:12px;color:#738099">ანგარიშის თარიღი: ${showDate(today())}</span>` +
                     `</div>` +
                     `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 20px;font-size:12px">` +
-                        `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">სულ მოხმარება<br><b style="font-size:14px">${fmt(used, 1)} kWh</b></div>` +
-                        `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">დღიური საშუალო<br><b style="font-size:14px">${fmt(daily, 2)} kWh</b></div>` +
+                        `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">სულ <br><b style="font-size:14px">${fmt(used, 1)} kWh</b></div>` +
+                        `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">დღიური საშ.<br><b style="font-size:14px">${fmt(daily, 2)} kWh</b></div>` +
                         `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">წლიური პროგნოზი<br><b style="font-size:14px">${fmt(projection, 0)} kWh</b></div>` +
                         `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">მიმდინარე ჩვენება<br><b style="font-size:14px">${fmt(last.meter, 1)} kWh</b></div>` +
-                        `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">დარჩენილი პაკეტი<br><b style="font-size:14px">${fmt(Math.max(0, CONTRACT.annual - used), 1)} kWh</b></div>` +
+                        `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">დარჩენილი ლიმიტი<br><b style="font-size:14px">${fmt(Math.max(0, CONTRACT.annual - used), 1)} kWh</b></div>` +
                         `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">წლიური ლიმიტი<br><b style="font-size:14px">${fmt(CONTRACT.annual, 0)} kWh</b></div>` +
                     `</div>` +
                     `<h2 style="font-size:15px;margin:0 0 8px">მრიცხველის ისტორია</h2>` +
