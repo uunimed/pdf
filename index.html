@@ -87,7 +87,7 @@
                 position: relative;
                 z-index: 2;
                 width: min(410px,100%);
-                padding: 36px;
+                padding: 76px 36px 34px;
                 border: 1px solid #ffffff35;
                 background: #ffffffed;
                 backdrop-filter: blur(14px);
@@ -96,32 +96,40 @@
             }
 
             .brand {
+                position: absolute;
+                top: 18px;
+                left: 18px;
                 display: flex;
                 align-items: center;
-                gap: 12px;
-                margin-bottom: 26px
+                gap: 10px;
+                margin: 0
             }
 
             .login-card>h2 {
                 text-align: center;
-                margin: 8px 0 24px;
+                margin: 0 0 24px;
                 color: #172238;
                 font-size: 25px;
                 letter-spacing: .4px
             }
 
             .brand-mark {
-                width: 48px;
-                height: 48px;
+                -webkit-user-select: none;
+                user-select: none;
+                pointer-events: none;
+                width: 34px;
+                height: 34px;
                 flex: none
             }
 
             .brand h1 {
-                -webkit-user-select: none; user-select: none;
-                font-size: 21px;
-                letter-spacing: .2px;
+                -webkit-user-select: none;
+                user-select: none;
+                font-size: 19px;
+                font-weight: 800;
+                letter-spacing: .1px;
                 margin: 0;
-                color: #1b2b40
+                color: #167f83
             }
 
             .sub {
@@ -170,9 +178,18 @@
 
             #app {
                 display: none;
-                padding: 8px 1cm 48px;
-                max-width: 1800px;
-                margin: auto
+                position: relative;
+                width: 100%;
+                max-width: none;
+                margin: 0;
+                padding: 8px 1cm 48px
+            }
+
+            #app > .grid,
+            #app > .panel,
+            #app > .topbar {
+                width: 100%;
+                max-width: none
             }
 
             .topbar {
@@ -187,15 +204,17 @@
                 display: flex;
                 align-items: center;
                 gap: 10px;
-                margin-left: -1cm
+                margin-left: -1cm;
+                cursor: pointer;
+                user-select: none
             }
 
             .top-brand .brand-mark {
-                width: 40px;
-                height: 40px
+                width: 34px;
+                height: 34px
             }
 
-            .brand h1, .top-brand h1 {
+            .top-brand h1 {
                 color: #167f83;
                 font-size: 19px;
                 margin: 0;
@@ -209,28 +228,49 @@
                 gap: 10px
             }
 
-            .status {
-                border: 1px solid #b9e2d2;
-                color: var(--green);
-                background: #effaf5;
-                border-radius: 30px;
-                padding: 7px 11px;
-                font-size: 11px
+            .icon-btn {
+                width: 42px;
+                height: 42px;
+                display: inline-grid;
+                place-items: center;
+                padding: 0;
+                border: 1px solid var(--line);
+                border-radius: 11px;
+                background: #fff;
+                color: #465b78;
+                transition: .2s
             }
 
-            .ghost {
-                border: 1px solid var(--line);
-                background: #fff;
-                color: #40536b;
-                border-radius: 9px;
-                padding: 9px 13px
+            .icon-btn:hover {
+                background: #eef7f7;
+                border-color: #9bd2d0;
+                color: #137f82
+            }
+
+            #logoutBtn:hover {
+                color: #d83d55!important;
+                background: #fff1f2;
+                border-color: #efb8c1
+            }
+
+            .icon-btn svg {
+                width: 20px;
+                height: 20px;
+                display: block;
+                overflow: visible
+            }
+
+            .icon-btn:focus-visible {
+                outline: 3px solid #168f9155;
+                outline-offset: 2px
             }
 
             .grid {
                 display: grid;
                 grid-template-columns: repeat(5,minmax(0,1fr));
                 gap: 13px;
-                width: 100%
+                width: 100%;
+                min-width: 0
             }
 
             .metric {
@@ -238,9 +278,12 @@
                 border: 1px solid var(--line);
                 border-radius: 14px;
                 padding: 17px;
-                min-height: 128px;
+                min-height: 118px;
                 position: relative;
-                box-shadow: var(--shadow)
+                box-shadow: var(--shadow);
+                display: flex;
+                flex-direction: column;
+                justify-content: flex-start
             }
 
             .metric .label {
@@ -252,7 +295,9 @@
             .metric .value {
                 font-size: clamp(22px,2vw,29px);
                 font-weight: 700;
-                letter-spacing: -.5px
+                letter-spacing: -.4px;
+                font-variant-numeric: tabular-nums;
+                line-height: 1.15
             }
 
             .metric .note {
@@ -280,27 +325,46 @@
                 from {
                     box-shadow: 0 0 0 0 #e23e5550
                 }
-
                 to {
                     box-shadow: 0 0 0 7px #e23e5500
                 }
             }
 
-            .rolling {
-                display: inline-block;
-                animation: rollIn .55s cubic-bezier(.2,.8,.2,1)
+            /* True vertical odometer / lototron per-digit rolling */
+            .odo-wrap {
+                display: inline-flex;
+                align-items: baseline;
+                line-height: 1.15;
+                vertical-align: bottom
             }
 
-            @keyframes rollIn {
-                from {
-                    transform: translateY(-65%);
-                    opacity: .2
-                }
+            .odo-digit {
+                display: inline-block;
+                overflow: hidden;
+                height: 1.15em;
+                line-height: 1.15em;
+                vertical-align: bottom
+            }
 
-                to {
-                    transform: translateY(0);
-                    opacity: 1
-                }
+            .odo-strip {
+                display: flex;
+                flex-direction: column;
+                will-change: transform
+            }
+
+            .odo-strip span {
+                display: block;
+                height: 1.15em;
+                line-height: 1.15em;
+                text-align: center
+            }
+
+            .odo-static {
+                display: inline-block;
+                height: 1.15em;
+                line-height: 1.15em;
+                white-space: pre;
+                vertical-align: bottom
             }
 
             .accent {
@@ -322,6 +386,7 @@
                 padding: 19px;
                 margin-top: 15px;
                 min-width: 0;
+                width: 100%;
                 box-shadow: var(--shadow)
             }
 
@@ -338,10 +403,6 @@
                 margin: 0
             }
 
-            .panel small {
-                color: var(--muted)
-            }
-
             .toolbar {
                 display: flex;
                 align-items: center;
@@ -353,7 +414,7 @@
                 font-size: 11px;
                 color: var(--muted);
                 display: inline-flex;
-                align-items: center;
+                align-items: center
             }
 
             .toolbar input {
@@ -363,77 +424,119 @@
             }
 
             .chart-wrap {
-                height: 300px;
-                position: relative
+                height: 310px;
+                position: relative;
+                width: 100%;
+                min-width: 0
             }
 
-            .two-col {
-                display: grid;
-                grid-template-columns: 1fr;
-                gap: 15px
+            /* Custom floating tooltip for the chart */
+            .chart-tooltip {
+                position: absolute;
+                top: 0;
+                left: 0;
+                z-index: 12;
+                pointer-events: none;
+                opacity: 0;
+                min-width: 235px;
+                background: rgba(255, 255, 255, 0.97);
+                backdrop-filter: blur(8px);
+                border: 1px solid #d5dfec;
+                border-radius: 12px;
+                box-shadow: 0 14px 36px rgba(23, 34, 56, 0.16);
+                padding: 11px 14px;
+                color: #172238;
+                font-size: 12px;
+                transition: opacity .15s ease, left .1s ease-out, top .1s ease-out
             }
 
-            .info-list {
-                display: grid;
-                gap: 11px
+            .chart-tooltip.visible {
+                opacity: 1
             }
 
-            .info-row {
+            .ct-title {
+                font-weight: 700;
+                font-size: 12px;
+                color: #172238;
+                padding-bottom: 7px;
+                margin-bottom: 7px;
+                border-bottom: 1px solid #edf1f6
+            }
+
+            .ct-row {
                 display: flex;
+                align-items: center;
                 justify-content: space-between;
-                gap: 12px;
-                border-bottom: 1px solid #edf1f5;
-                padding-bottom: 9px;
-                font-size: 12px
+                gap: 14px;
+                margin: 5px 0
             }
 
-            .info-row:last-child {
-                border: 0;
-                padding: 0
+            .ct-label {
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                color: #5b6a82
             }
 
-            .info-row span {
-                color: var(--muted)
+            .ct-dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                flex: none
             }
 
-            .info-row strong {
-                font-weight: 600;
-                text-align: right
+            .ct-val {
+                font-weight: 700;
+                color: #172238;
+                font-variant-numeric: tabular-nums;
+                white-space: nowrap
             }
 
-            /* Scrollbar inside cell/box + max 5 rows visible in history */
+            .ct-diff {
+                margin-top: 8px;
+                padding-top: 7px;
+                border-top: 1px dashed #dce3ee
+            }
+
+            .ct-diff .ct-val {
+                color: #168f91
+            }
+
+            /* Scrollbar inside box + 5 visible rows in history */
             .table-wrap {
                 overflow-x: auto;
                 overflow-y: auto;
                 max-height: 294px;
+                width: 100%;
+                min-width: 0;
                 border: 1px solid #edf1f5;
                 border-radius: 12px;
                 scrollbar-gutter: stable;
                 scrollbar-width: thin;
-                scrollbar-color: #c2cedf transparent;
+                scrollbar-color: #c2cedf transparent
             }
 
             .table-wrap::-webkit-scrollbar,
             .modal::-webkit-scrollbar {
                 width: 6px;
-                height: 6px;
+                height: 6px
             }
 
             .table-wrap::-webkit-scrollbar-track,
             .modal::-webkit-scrollbar-track {
                 background: transparent;
-                margin: 6px 0;
+                margin: 6px 0
             }
 
             .table-wrap::-webkit-scrollbar-thumb,
             .modal::-webkit-scrollbar-thumb {
                 background: #c2cedf;
-                border-radius: 99px;
+                border-radius: 99px
             }
 
             .table-wrap::-webkit-scrollbar-thumb:hover,
             .modal::-webkit-scrollbar-thumb:hover {
-                background: #9aaac2;
+                background: #9aaac2
             }
 
             table {
@@ -448,7 +551,7 @@
                 top: 0;
                 background: #f7f9fc;
                 z-index: 2;
-                border-bottom: 1px solid #e4eaf2;
+                border-bottom: 1px solid #e4eaf2
             }
 
             th,td {
@@ -458,7 +561,7 @@
             }
 
             tbody tr:last-child td {
-                border-bottom: 0;
+                border-bottom: 0
             }
 
             th {
@@ -469,46 +572,26 @@
             td {
                 color: #33465d
             }
-            th:last-child, td:last-child { text-align: right; white-space: nowrap; }
-            td:last-child .history-action { margin-left:5px; margin-right:0; }
 
-            .delete,.edit {
-                border: 1px solid #e6c9ce;
-                background: #fff7f8;
-                color: #bd4051;
-                border-radius: 7px;
-                padding: 5px 9px
+            th:last-child, td:last-child {
+                text-align: right;
+                white-space: nowrap
             }
 
-            .edit {
-                border-color: #cddbf0;
-                background: #f3f7fd;
-                color: #416eb7;
-                margin-right: 5px
+            td:last-child .history-action {
+                margin-left: 5px;
+                margin-right: 0
             }
 
-            .notice {
-                font-size: 11px;
-                line-height: 1.6;
-                color: var(--muted);
-                margin-top: 13px
-            }
-
-            .footer {
-                color: #98a5b5;
-                text-align: center;
-                font-size: 10px;
-                margin-top: 22px
-            }
-
+            /* Full-viewport settings popup with 1 cm margin on all 4 edges */
             .modal-backdrop {
                 display: none;
                 position: fixed;
                 inset: 0;
                 background: #101a2bcc;
                 z-index: 20;
-                align-items: center;
-                justify-content: center;
+                align-items: stretch;
+                justify-content: stretch;
                 padding: 1cm
             }
 
@@ -517,9 +600,10 @@
             }
 
             .modal {
-                width: min(1050px, 100%);
-                height: auto;
-                max-height: calc(100vh - 2cm);
+                width: 100%;
+                max-width: none;
+                height: 100%;
+                max-height: 100%;
                 overflow-y: auto;
                 scrollbar-gutter: stable;
                 scrollbar-width: thin;
@@ -528,7 +612,9 @@
                 border-radius: 18px;
                 border: 1px solid #dbe4ed;
                 box-shadow: 0 24px 80px #10243d40;
-                padding: 24px
+                padding: 24px;
+                display: flex;
+                flex-direction: column
             }
 
             .modal-head {
@@ -544,8 +630,7 @@
                 margin: 0;
                 display: inline-flex;
                 align-items: center;
-                gap: 9px;
-                color: #172238;
+                color: #172238
             }
 
             .close {
@@ -556,10 +641,41 @@
                 color: #40536b
             }
 
+            .modal-head .close {
+                width: 42px;
+                height: 42px;
+                display: grid;
+                place-items: center;
+                font-size: 0
+            }
+
+            .modal-head .close svg {
+                width: 20px;
+                height: 20px
+            }
+
+            .settings-grid {
+                display: grid;
+                grid-template-columns: 1fr;
+                gap: 14px
+            }
+
+            .setting-card {
+                border: 1px solid #cbd2ff;
+                border-radius: 12px;
+                padding: 22px;
+                background: #f0f3ff
+            }
+
+            .setting-card h3 {
+                margin: 0 0 16px;
+                font-size: 16px
+            }
+
             .entry-form {
                 display: grid;
                 grid-template-columns: 1fr 1fr auto;
-                gap: 10px;
+                gap: 14px;
                 align-items: end
             }
 
@@ -571,54 +687,55 @@
             .entry-form input {
                 display: block;
                 margin-top: 6px;
-                padding: 11px
+                padding: 14px 15px;
+                min-height: 48px;
+                border-color: #c5ccf0;
+                background: #fff
             }
 
             .entry-form button {
-                background: #168f91;
+                background: linear-gradient(110deg,#168f91,#2876c7);
                 color: white;
                 border: 0;
                 border-radius: 10px;
-                padding: 12px 18px;
+                padding: 12px 22px;
+                min-height: 48px;
                 font-weight: 650;
                 width: 100%
             }
 
-            .secondary-btn {
-                background: #f3f6fa!important;
-                color: #40536b!important;
-                border: 1px solid var(--line)!important
-            }
-
-            .settings-grid {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 14px
-            }
-
-            .setting-card {
+            .history-action {
+                display: inline-grid;
+                place-items: center;
+                width: 34px;
+                height: 34px;
+                border-radius: 9px;
                 border: 1px solid var(--line);
-                border-radius: 12px;
-                padding: 15px;
-                background: #fbfcfe
+                background: #fff;
+                color: #526783;
+                margin-right: 5px
             }
 
-            .setting-card h3 {
-                margin: 0 0 12px;
-                font-size: 14px
+            .history-action svg {
+                width: 17px;
+                height: 17px
             }
 
-            .setting-card p {
-                font-size: 11px;
-                color: var(--muted);
-                line-height: 1.5;
-                margin: 8px 0 0
+            .history-action.danger {
+                color: #c53d53;
+                border-color: #f0cbd1;
+                background: #fff8f9
+            }
+
+            #exportData {
+                width: 46px;
+                height: 46px
             }
 
             .toast-area {
                 position: fixed;
-                right: 22px;
-                bottom: 22px;
+                right: 18px;
+                bottom: 18px;
                 z-index: 120;
                 display: flex;
                 flex-direction: column;
@@ -631,30 +748,72 @@
                 min-width: 250px;
                 max-width: min(390px,calc(100vw - 32px));
                 padding: 13px 16px;
-                border-radius: 11px;
+                border-radius: 12px;
                 background: #fff;
                 border: 1px solid #e1e8f0;
                 box-shadow: 0 12px 35px #20344d25;
                 color: #34465d;
                 font-size: 13px;
-                animation: toastIn .35s ease-out both;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                animation: toastRise .48s cubic-bezier(.2,.8,.2,1) both;
                 pointer-events: auto
+            }
+
+            .toast-icon {
+                width: 22px;
+                height: 22px;
+                flex: none;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 800
+            }
+
+            .toast-icon svg {
+                display: block;
+                width: 20px;
+                height: 20px
             }
 
             .toast.error-toast {
                 border-left: 4px solid var(--red)
             }
 
+            .toast.error-toast .toast-icon {
+                color: #d83d55
+            }
+
             .toast.success-toast {
                 border-left: 4px solid var(--green)
             }
 
-            @keyframes toastIn {
+            .toast.success-toast .toast-icon {
+                color: #21865b
+            }
+
+            .toast.info-toast {
+                border-left: 4px solid #2876c7
+            }
+
+            .toast.info-toast .toast-icon {
+                color: #2876c7
+            }
+
+            .toast.warning-toast {
+                border-left: 4px solid #c58a18
+            }
+
+            .toast.warning-toast .toast-icon {
+                color: #c58a18
+            }
+
+            @keyframes toastRise {
                 from {
-                    transform: translateY(28px);
+                    transform: translateY(38px);
                     opacity: 0
                 }
-
                 to {
                     transform: translateY(0);
                     opacity: 1
@@ -663,13 +822,9 @@
 
             @keyframes toastOut {
                 to {
-                    transform: translateY(15px);
+                    transform: translateY(-24px);
                     opacity: 0
                 }
-            }
-
-            #app {
-                position: relative
             }
 
             #appLoader {
@@ -719,15 +874,187 @@
                 cursor: wait
             }
 
+            .confirm-backdrop {
+                display: none;
+                position: fixed;
+                inset: 0;
+                z-index: 80;
+                background: #101a2b88;
+                align-items: center;
+                justify-content: center;
+                padding: 20px
+            }
+
+            .confirm-backdrop.open {
+                display: flex
+            }
+
+            .confirm-card {
+                width: min(410px,100%);
+                background: #fff;
+                border: 1px solid #e5eaf0;
+                border-radius: 18px;
+                padding: 25px;
+                box-shadow: 0 24px 70px #10243b35;
+                text-align: center
+            }
+
+            .confirm-symbol {
+                width: 48px;
+                height: 48px;
+                margin: 0 auto 13px;
+                display: grid;
+                place-items: center;
+                border-radius: 14px;
+                background: #fff1f2;
+                color: #d83d55
+            }
+
+            .confirm-symbol svg {
+                width: 24px;
+                height: 24px
+            }
+
+            .confirm-card h3 {
+                margin: 0 0 8px;
+                color: #26364b;
+                font-size: 17px
+            }
+
+            .confirm-card p {
+                margin: 0;
+                color: #68778b;
+                font-size: 13px;
+                line-height: 1.5
+            }
+
+            .confirm-detail {
+                display: inline-block;
+                margin-top: 11px;
+                padding: 8px 14px;
+                border-radius: 10px;
+                background: #f8fafd;
+                border: 1px solid #e2e8f2;
+                color: #172238;
+                font-size: 13px;
+                font-weight: 600
+            }
+
+            .confirm-actions {
+                display: flex;
+                justify-content: center;
+                gap: 10px;
+                margin-top: 20px
+            }
+
+            .confirm-actions button {
+                border: 0;
+                border-radius: 9px;
+                padding: 10px 18px;
+                font: inherit;
+                cursor: pointer
+            }
+
+            #cancelDelete {
+                background: #edf1f5;
+                color: #46566b
+            }
+
+            #confirmDeleteBtn {
+                background: #d83d55;
+                color: #fff
+            }
+
+            /* Custom calendar shared by settings form, inline editor, and chart filters */
+            .calendar-pop {
+                position: fixed;
+                z-index: 110;
+                width: 290px;
+                padding: 14px;
+                background: #fff;
+                border: 1px solid #dce3ee;
+                border-radius: 14px;
+                box-shadow: 0 18px 48px #17223830
+            }
+
+            .calendar-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-bottom: 12px
+            }
+
+            .calendar-head strong {
+                font-size: 14px
+            }
+
+            .calendar-nav {
+                border: 0;
+                background: #eef7f7;
+                color: #168f91;
+                border-radius: 8px;
+                width: 30px;
+                height: 30px;
+                font-size: 18px
+            }
+
+            .calendar-grid {
+                display: grid;
+                grid-template-columns: repeat(7,1fr);
+                gap: 4px;
+                text-align: center
+            }
+
+            .calendar-grid span {
+                color: #8491a5;
+                font-size: 11px;
+                padding: 5px 0
+            }
+
+            .calendar-grid button {
+                border: 0;
+                background: transparent;
+                color: #25364d;
+                border-radius: 8px;
+                min-height: 32px
+            }
+
+            .calendar-grid button:hover,.calendar-grid button.selected {
+                background: #168f91;
+                color: #fff
+            }
+
+            .calendar-grid button.today {
+                outline: 1px solid #168f91
+            }
+
+            .calendar-grid button:disabled {
+                opacity: .25;
+                cursor: default
+            }
+
+            #readingDate,#fromDate,#toDate,[id^="editDate"] {
+                cursor: pointer
+            }
+
             @media(max-width: 1050px) {
                 .grid {
-                    grid-template-columns:repeat(3,minmax(0,1fr))
+                    grid-template-columns: repeat(3,minmax(0,1fr))
                 }
             }
 
             @media(max-width: 650px) {
                 #app {
-                    padding:10px 14px 35px
+                    padding: 10px 14px 35px
+                }
+
+                .brand {
+                    top: 14px;
+                    left: 14px
+                }
+
+                .login-card {
+                    padding: 70px 22px 26px
                 }
 
                 .top-brand {
@@ -736,10 +1063,6 @@
 
                 .topbar {
                     align-items: flex-start
-                }
-
-                .status {
-                    display: none
                 }
 
                 .grid {
@@ -753,7 +1076,7 @@
 
                 .metric {
                     padding: 13px;
-                    min-height: 118px
+                    min-height: 108px
                 }
 
                 .metric .value {
@@ -776,233 +1099,13 @@
                     height: 250px
                 }
 
-                .settings-grid {
-                    grid-template-columns: 1fr
-                }
-
                 .modal {
-                    padding: 17px;
-                    max-height: calc(100vh - 20px);
-                }
-
-                .modal-backdrop {
-                    padding: 10px
-                }
-
-                .toast-area {
-                    right: 12px;
-                    bottom: 12px
-                }
-            }
-
-            /* UI refinements */
-            .brand {
-                position: absolute;
-                top: 18px;
-                left: 18px;
-                margin: 0;
-                gap: 10px
-            }
-
-            .brand-mark {
-                -webkit-user-select: none; user-select: none;
-                pointer-events: none;
-                width: 34px;
-                height: 34px
-            }
-
-            .brand h1 {
-                -webkit-user-select: none; user-select: none;
-                font-size: 19px;
-                font-weight: 800;
-                letter-spacing: .1px
-            }
-
-            .login-card {
-                padding: 76px 36px 34px
-            }
-
-            .login-card>h2 {
-                margin-top: 0
-            }
-
-            .top-brand {
-                cursor: pointer;
-                user-select: none
-            }
-
-            .top-brand h1 {
-                color: #167f83
-            }
-            .brand h1 { color: #167f83; }
-
-            .top-brand .brand-mark {
-                -webkit-user-select: none; user-select: none;
-                pointer-events: none;
-                width: 34px;
-                height: 34px
-            }
-
-            .icon-btn {
-                width: 42px;
-                height: 42px;
-                display: inline-grid;
-                place-items: center;
-                padding: 0;
-                border: 1px solid var(--line);
-                border-radius: 11px;
-                background: #fff;
-                color: #465b78;
-                transition: .2s
-            }
-
-            .icon-btn:hover {
-                background: #eef7f7;
-                border-color: #9bd2d0;
-                color: #137f82
-            }
-            #logoutBtn:hover { color:#d83d55!important; background:#fff1f2; border-color:#efb8c1; }
-
-            .icon-btn svg {
-                width: 20px;
-                height: 20px;
-                display: block;
-                overflow: visible
-            }
-
-            .icon-btn:focus-visible {
-                outline: 3px solid #168f9155;
-                outline-offset: 2px
-            }
-
-            .footer {
-                display: none!important
-            }
-
-            .toast-area {
-                top: auto;
-                right: 18px;
-                bottom: 18px;
-                align-items: flex-end
-            }
-            .toast { display:flex; align-items:center; gap:10px; }
-            .toast-icon { width:22px; height:22px; flex:none; display:inline-flex; align-items:center; justify-content:center; font-weight:800; }
-            .toast-icon svg { display:block; width:20px; height:20px; }
-            .toast.error-toast .toast-icon { color:#d83d55; }
-            .toast.success-toast .toast-icon { color:#21865b; }
-            .toast.info-toast { border-left:4px solid #2876c7; }
-            .toast.info-toast .toast-icon { color:#2876c7; }
-            .toast.warning-toast { border-left:4px solid #c58a18; }
-            .toast.warning-toast .toast-icon { color:#c58a18; }
-
-            .toast {
-                animation: toastRise .48s cubic-bezier(.2,.8,.2,1) both;
-                border-radius: 12px
-            }
-
-            .toast.error-toast { border-left: 4px solid var(--red) }
-            .toast.success-toast { border-left: 4px solid var(--green) }
-
-            @keyframes toastRise {
-                from {
-                    transform: translateY(38px);
-                    opacity: 0
-                }
-
-                to {
-                    transform: translateY(0);
-                    opacity: 1
-                }
-            }
-
-            @keyframes toastOut {
-                to {
-                    transform: translateY(-24px);
-                    opacity: 0
-                }
-            }
-
-            .setting-card:first-child {
-                padding: 22px;
-                background: #f0f3ff;
-                border: 1px solid #cbd2ff;
-                min-height: 155px
-            }
-
-            .setting-card:first-child h3 {
-                font-size: 16px;
-                margin-bottom: 16px
-            }
-
-            .entry-form {
-                gap: 14px
-            }
-
-            .entry-form input {
-                padding: 14px 15px;
-                min-height: 48px;
-                border-color: #c5ccf0;
-                background: #fff
-            }
-
-            .entry-form button {
-                min-height: 48px;
-                background: linear-gradient(110deg,#168f91,#2876c7)
-            }
-
-            .history-action {
-                display: inline-grid;
-                place-items: center;
-                width: 34px;
-                height: 34px;
-                border-radius: 9px;
-                border: 1px solid var(--line);
-                background: #fff;
-                color: #526783;
-                margin-right: 5px
-            }
-
-            .history-action svg {
-                width: 17px;
-                height: 17px
-            }
-
-            .history-action.danger {
-                color: #c53d53;
-                border-color: #f0cbd1;
-                background: #fff8f9
-            }
-
-            #exportData {
-                width: 46px;
-                height: 46px
-            }
-
-            .modal-head .close {
-                width: 42px;
-                height: 42px;
-                display: grid;
-                place-items: center;
-                font-size: 0
-            }
-
-            .modal-head .close svg {
-                width: 20px;
-                height: 20px
-            }
-
-            @media(max-width: 650px) {
-                .brand {
-                    top:14px;
-                    left: 14px
-                }
-
-                .login-card {
-                    padding: 70px 22px 26px
+                    padding: 17px
                 }
 
                 .toast-area {
                     top: 12px;
+                    bottom: auto;
                     right: 12px;
                     left: 12px;
                     align-items: stretch
@@ -1011,74 +1114,13 @@
                 .toast {
                     min-width: 0
                 }
+            }
 
-                .top-brand {
-                    margin-left: 0
+            @media(max-width: 520px) {
+                .calendar-pop {
+                    width: min(290px,calc(100vw - 24px))
                 }
             }
-
-            /* Full-width dashboard: exactly 1 cm gutter on every screen */
-            #app {
-                width: 100%;
-                max-width: none;
-                margin: 0;
-                padding-left: 1cm;
-                padding-right: 1cm;
-            }
-            #app > .grid,
-            #app > .panel,
-            #app > .two-col,
-            #app > .topbar {
-                width: 100%;
-                max-width: none;
-            }
-            .grid, .panel, .table-wrap, .chart-wrap {
-                min-width: 0;
-                max-width: none;
-                width: 100%;
-            }
-            .table-wrap table { width: 100%; }
-
-            .settings-grid { grid-template-columns: 1fr !important; }
-            .confirm-backdrop { display:none; position:fixed; inset:0; z-index:80; background:#101a2b88; align-items:center; justify-content:center; padding:20px; }
-            .confirm-backdrop.open { display:flex; }
-            .confirm-card { width:min(410px,100%); background:#fff; border:1px solid #e5eaf0; border-radius:18px; padding:25px; box-shadow:0 24px 70px #10243b35; text-align:center; }
-            .confirm-symbol { width:48px; height:48px; margin:0 auto 13px; display:grid; place-items:center; border-radius:14px; background:#fff1f2; color:#d83d55; }
-            .confirm-symbol svg { width:24px; height:24px; }
-            .confirm-card h3 { margin:0 0 8px; color:#26364b; font-size:17px; }
-            .confirm-card p { margin:0; color:#68778b; font-size:13px; line-height:1.5; }
-            .confirm-detail {
-                display: inline-block;
-                margin-top: 11px;
-                padding: 8px 14px;
-                border-radius: 10px;
-                background: #f8fafd;
-                border: 1px solid #e2e8f2;
-                color: #172238;
-                font-size: 13px;
-                font-weight: 600;
-            }
-            .confirm-actions { display:flex; justify-content:center; gap:10px; margin-top:20px; }
-            .confirm-actions button { border:0; border-radius:9px; padding:10px 18px; font:inherit; cursor:pointer; }
-            #cancelDelete { background:#edf1f5; color:#46566b; }
-            #confirmDeleteBtn { background:#d83d55; color:#fff; }
-
-            /* Custom calendar shared by the settings form, inline editor and chart filters */
-            .calendar-pop {
-                position:fixed; z-index:110; width:290px; padding:14px; background:#fff;
-                border:1px solid #dce3ee; border-radius:14px; box-shadow:0 18px 48px #17223830;
-            }
-            .calendar-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
-            .calendar-head strong { font-size:14px; }
-            .calendar-nav { border:0; background:#eef7f7; color:#168f91; border-radius:8px; width:30px; height:30px; font-size:18px; }
-            .calendar-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center; }
-            .calendar-grid span { color:#8491a5; font-size:11px; padding:5px 0; }
-            .calendar-grid button { border:0; background:transparent; color:#25364d; border-radius:8px; min-height:32px; }
-            .calendar-grid button:hover,.calendar-grid button.selected { background:#168f91; color:#fff; }
-            .calendar-grid button.today { outline:1px solid #168f91; }
-            .calendar-grid button:disabled { opacity:.25; cursor:default; }
-            #readingDate,#fromDate,#toDate,[id^="editDate"] { cursor:pointer; }
-            @media(max-width:520px) { .calendar-pop { width:min(290px,calc(100vw - 24px)); } }
         </style>
     </head>
     <body>
@@ -1144,22 +1186,19 @@
                 <article class="metric">
                     <div class="label">დღიური საშუალო მოხმარება</div>
                     <div class="value" id="dailyAvg">0 kWh</div>
-                    <div class="note">08.10.2026-დან</div>
+                    <div class="note" id="dailyRecNote">რეკომენდებული: 2,74 kWh/დღე</div>
                 </article>
                 <article class="metric">
                     <div class="label">მოხმარების დინამიკა</div>
                     <div class="value" id="trend">—</div>
-                    <div class="note" id="trendNote">წლიურ ლიმიტთან შედარებით</div>
                 </article>
                 <article class="metric">
                     <div class="label">მიმდინარე მრიცხველის მაჩვენებელი</div>
-                    <div class="value" id="currentMeter">6 260</div>
-                    <div class="note">kWh · მრიცხველის ჩვენება</div>
+                    <div class="value" id="currentMeter">6 260 kWh</div>
                 </article>
                 <article class="metric projection" id="projectionCard">
                     <div class="label">წლიური მოხმარების პროგნოზი</div>
                     <div class="value" id="annualProjection">0 kWh</div>
-                    <div class="note" id="projectionNote">წლიურ პაკეტთან შედარებით</div>
                 </article>
             </section>
             <section class="panel">
@@ -1181,17 +1220,17 @@
                 </div>
                 <div class="chart-wrap">
                     <canvas id="usageChart"></canvas>
+                    <div id="chartTooltip" class="chart-tooltip"></div>
                 </div>
             </section>
             <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
                 <div class="modal">
                     <div class="modal-head">
-                        <h2 id="settingsTitle">
-                            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#168f91" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <h2 id="settingsTitle" aria-label="პარამეტრები">
+                            <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="#168f91" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                                 <circle cx="12" cy="12" r="3"/>
                                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
                             </svg>
-                            <span>პარამეტრები</span>
                         </h2>
                         <button class="close" id="closeSettings" aria-label="დახურვა">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1204,7 +1243,7 @@
                             <h3>მრიცხველის ახალი ჩანაწერი</h3>
                             <div class="entry-form">
                                 <label>
-                                    მაჩვენებელი (kWh)<input id="newReading" type="number" min="6260" step="0.1" placeholder="მაგ. 6352">
+                                    მაჩვენებელი (kWh)<input id="newReading" type="number" min="0" step="0.1" placeholder="მაგ. 6352">
                                 </label>
                                 <label>
                                     თარიღი (დღე.თვე.წელი)<input id="readingDate" type="text" inputmode="numeric" placeholder="09.12.2026">
@@ -1258,13 +1297,13 @@
                 measurementId: "G-N0DNTNTMY1"
             };
             const CONTRACT = {
-                start: '2026-10-08',
+                start: '2026-11-03',
                 supplyStart: '2026-11-03',
                 initial: 6260,
                 annual: 1000,
                 unit: 0.3148,
                 base: 190.40,
-                monthly: 42,
+                monthly: 30,
                 bonus: 100
             };
             const $ = id => document.getElementById(id);
@@ -1288,12 +1327,68 @@
                 const [y,m,d] = v.split('-');
                 return `${d}.${m}.${y}`
             };
-            function rolling(id, value) {
-                const el = $(id);
-                if (!el)
-                    return;
-                el.innerHTML = `<span class="rolling">${value}</span>`;
+
+            // Determine baseline meter reading for 03.11.2026
+            function getBaseline() {
+                const exact = readings.find(r => r.date === CONTRACT.start);
+                if (exact) return { date: CONTRACT.start, meter: exact.meter };
+                const before = readings.filter(r => r.date < CONTRACT.start).at(-1);
+                if (before) return { date: CONTRACT.start, meter: before.meter };
+                const first = readings[0];
+                return { date: CONTRACT.start, meter: first ? first.meter : CONTRACT.initial };
             }
+
+            // Lototron / odometer vertical per-digit rolling animation (digits tumble downward individually)
+            const ODO_REEL = '<span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>'.repeat(2);
+            function rolling(id, value, force = false) {
+                const el = $(id);
+                if (!el) return;
+                const str = String(value);
+                if (!force && el.dataset.val === str) return;
+                el.dataset.val = str;
+
+                const wrap = document.createElement('span');
+                wrap.className = 'odo-wrap';
+                const strips = [];
+                let digitIdx = 0;
+
+                for (const ch of str) {
+                    if (ch >= '0' && ch <= '9') {
+                        const targetDigit = Number(ch);
+                        // Start higher index (10..19) and roll downward toward targetDigit (0..9)
+                        const startIdx = 10 + ((targetDigit + 4 + digitIdx * 3) % 10);
+                        const box = document.createElement('span');
+                        box.className = 'odo-digit';
+                        const strip = document.createElement('span');
+                        strip.className = 'odo-strip';
+                        strip.innerHTML = ODO_REEL;
+                        strip.style.transform = `translateY(-${(startIdx * 1.15).toFixed(4)}em)`;
+                        box.appendChild(strip);
+                        wrap.appendChild(box);
+                        strips.push({ strip, targetDigit, idx: digitIdx });
+                        digitIdx++;
+                    } else {
+                        const stat = document.createElement('span');
+                        stat.className = 'odo-static';
+                        stat.textContent = ch;
+                        wrap.appendChild(stat);
+                    }
+                }
+
+                el.innerHTML = '';
+                el.appendChild(wrap);
+                void el.offsetHeight;
+
+                requestAnimationFrame(() => {
+                    strips.forEach(({ strip, targetDigit, idx }) => {
+                        const duration = 720 + idx * 145;
+                        const delay = idx * 45;
+                        strip.style.transition = `transform ${duration}ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms`;
+                        strip.style.transform = `translateY(-${(targetDigit * 1.15).toFixed(4)}em)`;
+                    });
+                });
+            }
+
             let readings = []
               , chart = null
               , editingIndex = null
@@ -1327,14 +1422,13 @@
                 text.textContent = message;
                 el.append(icon, text);
                 $('toastArea').appendChild(el);
-                setTimeout( () => {
+                setTimeout(() => {
                     el.style.animation = 'toastOut .25s ease-in forwards';
-                    setTimeout( () => el.remove(), 260)
+                    setTimeout(() => el.remove(), 260)
                 }, 3600)
             }
             function setBusy(button, busy, label) {
-                if (!button)
-                    return;
+                if (!button) return;
                 button.disabled = busy;
                 if (busy)
                     button.innerHTML = '<span class="loading"></span>' + label;
@@ -1344,12 +1438,15 @@
             function showApp() {
                 $('login').style.display = 'none';
                 $('app').style.display = 'block';
+                ['totalUsed', 'dailyAvg', 'currentMeter', 'annualProjection'].forEach(id => {
+                    const el = $(id);
+                    if (el) delete el.dataset.val;
+                });
                 initDashboard();
                 connectReadings();
             }
             function refreshDashboard() {
-                if (!loggedIn)
-                    return;
+                if (!loggedIn) return;
                 const b = $('topBrand');
                 b.style.opacity = '.55';
                 if (readingsRef) {
@@ -1360,15 +1457,15 @@
                             readings = readings.filter(r => r && r.date && Number.isFinite(Number(r.meter))).map(r => ({
                                 date: String(r.date),
                                 meter: Number(r.meter)
-                            })).sort( (a, b) => a.date.localeCompare(b.date));
-                            render();
+                            })).sort((a, b) => a.date.localeCompare(b.date));
+                            render(true);
                             if ($('settingsModal').classList.contains('open'))
                                 renderHistory();
                         }
                         toast('მონაცემები განახლდა.', 'success')
-                    }).catch( () => toast('განახლება ვერ მოხერხდა.')).finally( () => b.style.opacity = '1')
+                    }).catch(() => toast('განახლება ვერ მოხერხდა.')).finally(() => b.style.opacity = '1')
                 } else {
-                    render();
+                    render(true);
                     b.style.opacity = '1'
                 }
             }
@@ -1395,12 +1492,10 @@
             }
             $('loginBtn').addEventListener('click', login);
             $('password').addEventListener('keydown', e => {
-                if (e.key === 'Enter')
-                    login()
+                if (e.key === 'Enter') login()
             });
             $('username').addEventListener('keydown', e => {
-                if (e.key === 'Enter')
-                    login()
+                if (e.key === 'Enter') login()
             });
             $('logoutBtn').addEventListener('click', () => {
                 if (readingsRef) {
@@ -1417,6 +1512,7 @@
                 $('username').value = '';
                 toast('სისტემიდან გამოხვედით.', 'success')
             });
+
             let activeCalendar = null;
             function attachCalendar(input) {
                 if (!input || input.dataset.calAttached) return;
@@ -1482,21 +1578,19 @@
                 attachCalendar($('fromDate'));
                 attachCalendar($('toDate'));
                 attachCalendar($('readingDate'));
-                $('fromDate').onchange = render;
-                $('toDate').onchange = render;
+                $('fromDate').onchange = () => render(false);
+                $('toDate').onchange = () => render(false);
                 $('settingsBtn').onclick = openSettings;
                 $('topBrand').onclick = refreshDashboard;
                 $('closeSettings').onclick = closeSettings;
                 $('exportData').onclick = exportData;
                 $('settingsModal').onclick = e => {
-                    if (e.target === $('settingsModal'))
-                        closeSettings()
+                    if (e.target === $('settingsModal')) closeSettings()
                 };
                 $('addReading').onclick = addReading;
             }
             async function connectReadings() {
-                if (readingsRef)
-                    readingsRef.off();
+                if (readingsRef) readingsRef.off();
                 readingsRef = db.ref('electricity_monitor/readings');
                 readingsRef.on('value', async snapshot => {
                     const data = snapshot.val();
@@ -1511,18 +1605,17 @@
                         } catch (e) {
                             toast('საწყისი მონაცემის შენახვა ვერ მოხერხდა.')
                         }
-                    } else
+                    } else {
                         readings = Array.isArray(data) ? data : Object.values(data);
-                    readings = readings.filter(r => r && r.date && Number.isFinite(Number(r.meter))).map(r => ({
-                        date: String(r.date),
-                        meter: Number(r.meter)
-                    })).sort( (a, b) => a.date.localeCompare(b.date));
-                    if (!readings.some(r => r.date === CONTRACT.start && r.meter === CONTRACT.initial))
-                        readings.unshift({
-                            date: CONTRACT.start,
-                            meter: CONTRACT.initial
-                        });
-                    render();
+                    }
+                    readings = readings
+                        .filter(r => r && r.date && Number.isFinite(Number(r.meter)))
+                        .map(r => ({ date: String(r.date), meter: Number(r.meter) }))
+                        .sort((a, b) => a.date.localeCompare(b.date));
+                    if (!readings.length) {
+                        readings = [{ date: CONTRACT.start, meter: CONTRACT.initial }];
+                    }
+                    render(false);
                     if ($('settingsModal').classList.contains('open'))
                         renderHistory();
                 }, error => {
@@ -1548,46 +1641,29 @@
             async function addReading() {
                 const meter = Number($('newReading').value)
                   , date = toISO($('readingDate').value);
-                if (!date || !Number.isFinite(meter) || meter < CONTRACT.initial) {
+                if (!date || !Number.isFinite(meter) || meter < 0) {
                     toast('შეიყვანე სწორი თარიღი და მრიცხველის მაჩვენებელი.');
                     return
                 }
-                if (editingIndex === null) {
-                    if (readings.some(r => r.date === date)) {
-                        toast('ამ თარიღზე ჩანაწერი უკვე არსებობს. შეცვალე არსებული ჩანაწერი.');
-                        return
-                    }
-                    const earlier = readings.filter(r => r.date < date).at(-1)
-                      , later = readings.find(r => r.date > date);
-                    if ((earlier && meter < earlier.meter) || (later && meter > later.meter)) {
-                        toast('მაჩვენებელი ქრონოლოგიურ მიმდევრობას არ შეესაბამება.');
-                        return
-                    }
-                } else {
-                    const others = readings.filter( (_, i) => i !== editingIndex)
-                      , earlier = others.filter(r => r.date < date).at(-1)
-                      , later = others.find(r => r.date > date);
-                    if (others.some(r => r.date === date)) {
-                        toast('ამ თარიღზე სხვა ჩანაწერი უკვე არსებობს.');
-                        return
-                    }
-                    if ((earlier && meter < earlier.meter) || (later && meter > later.meter)) {
-                        toast('მაჩვენებელი ქრონოლოგიურ მიმდევრობას არ შეესაბამება.');
-                        return
-                    }
+                if (readings.some(r => r.date === date)) {
+                    toast('ამ თარიღზე ჩანაწერი უკვე არსებობს. შეცვალე არსებული ჩანაწერი.');
+                    return
+                }
+                const earlier = readings.filter(r => r.date < date).at(-1)
+                  , later = readings.find(r => r.date > date);
+                if ((earlier && meter < earlier.meter) || (later && meter > later.meter)) {
+                    toast('მაჩვენებელი ქრონოლოგიურ მიმდევრობას არ შეესაბამება.');
+                    return
                 }
                 const btn = $('addReading');
                 setBusy(btn, true, 'ინახება...');
                 try {
-                    let next = [...readings, {
-                        date,
-                        meter
-                    }];
-                    next.sort( (a, b) => a.date.localeCompare(b.date));
+                    let next = [...readings, { date, meter }];
+                    next.sort((a, b) => a.date.localeCompare(b.date));
                     await readingsRef.set(next);
                     readings = next;
                     resetEditor();
-                    render();
+                    render(false);
                     renderHistory();
                     toast('მრიცხველის მონაცემი Firebase-ში შეინახა.', 'success');
                 } catch (e) {
@@ -1600,33 +1676,28 @@
                 closeCalendar();
                 const r = readings[i]
                   , row = $('historyBody').querySelector(`tr[data-index="${i}"]`);
-                if (!row)
-                    return;
+                if (!row) return;
                 row.innerHTML = `<td><input class="param-input" id="editDate${i}" value="${showDate(r.date)}" style="width:125px;padding:8px 10px"></td><td><input class="param-input" id="editMeter${i}" type="number" step="0.1" value="${r.meter}" style="width:115px;padding:8px 10px"></td><td colspan="2" style="color:var(--muted);font-size:11px">ცვლილება აისახება მთელ ისტორიასა და გრაფიკზე</td><td><button class="history-action" title="შენახვა" aria-label="შენახვა" onclick="saveInline(${i})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg></button><button class="history-action danger" title="გაუქმება" aria-label="გაუქმება" onclick="closeCalendar();renderHistory()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18"/></svg></button></td>`;
-                const editDateInput = $(`editDate${i}`);
-                attachCalendar(editDateInput);
+                attachCalendar($(`editDate${i}`));
             }
             async function saveInline(i) {
                 closeCalendar();
                 const date = toISO($(`editDate${i}`).value)
                   , meter = Number($(`editMeter${i}`).value)
-                  , others = readings.filter( (_, j) => j !== i)
+                  , others = readings.filter((_, j) => j !== i)
                   , earlier = others.filter(r => r.date < date).at(-1)
                   , later = others.find(r => r.date > date);
-                if (!date || !Number.isFinite(meter) || meter < CONTRACT.initial || others.some(r => r.date === date) || (earlier && meter < earlier.meter) || (later && meter > later.meter)) {
+                if (!date || !Number.isFinite(meter) || meter < 0 || others.some(r => r.date === date) || (earlier && meter < earlier.meter) || (later && meter > later.meter)) {
                     toast('შეამოწმე თარიღი და მაჩვენებელი: მონაცემები ქრონოლოგიურად უნდა ემთხვეოდეს.');
                     return
                 }
                 const next = [...readings];
-                next[i] = {
-                    date,
-                    meter
-                };
-                next.sort( (a, b) => a.date.localeCompare(b.date));
+                next[i] = { date, meter };
+                next.sort((a, b) => a.date.localeCompare(b.date));
                 try {
                     await readingsRef.set(next);
                     readings = next;
-                    render();
+                    render(false);
                     renderHistory();
                     toast('ჩანაწერი განახლდა.', 'success')
                 } catch (e) {
@@ -1655,60 +1726,105 @@
                 });
             }
             async function removeReading(i) {
-                if (i === 0) {
+                const target = readings[i];
+                if (!target) return;
+                if (readings.length <= 1 || target.date === CONTRACT.start) {
                     toast('საწყისი ჩანაწერის წაშლა შეუძლებელია.');
                     return
                 }
-                const target = readings[i];
-                if (!target) return;
                 const accepted = await askDeleteConfirmation(target);
                 if (!accepted) return;
-                const next = readings.filter( (_, index) => index !== i);
+                const next = readings.filter((_, index) => index !== i);
                 try {
                     await readingsRef.set(next);
                     readings = next;
-                    render();
+                    render(false);
                     renderHistory();
                     toast('ჩანაწერი წაიშალა.', 'success')
                 } catch (e) {
                     toast('ჩანაწერის წაშლა ვერ მოხერხდა.')
                 }
             }
-            function render() {
-                if (!readings.length)
-                    return;
-                const last = readings[readings.length - 1]
-                  , used = last.meter - CONTRACT.initial;
-                const elapsed = daysBetween(CONTRACT.start, last.date)
-                  , daily = used / elapsed
-                  , pace = CONTRACT.annual / 365
-                  , delta = daily - pace
-                  , remaining = Math.max(0, CONTRACT.annual - used);
-                rolling('totalUsed', fmt(used) + ' kWh');
-                rolling('currentMeter', fmt(last.meter, 1));
+
+            // Subtle vertical crosshair line when hovering on the chart
+            const hoverLinePlugin = {
+                id: 'hoverLine',
+                afterDatasetsDraw(c) {
+                    const active = c.tooltip && c.tooltip.getActiveElements ? c.tooltip.getActiveElements() : [];
+                    if (!active.length) return;
+                    const x = active[0].element.x;
+                    const { top, bottom } = c.chartArea;
+                    const ctx = c.ctx;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(x, top);
+                    ctx.lineTo(x, bottom);
+                    ctx.lineWidth = 1.2;
+                    ctx.setLineDash([4, 4]);
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            };
+
+            function render(forceRoll = false) {
+                if (!readings.length) return;
+                const baseline = getBaseline();
+                const contractReadings = readings.filter(r => r.date >= CONTRACT.start);
+                const last = contractReadings.at(-1) || readings.at(-1);
+                const used = Math.max(0, last.meter - baseline.meter);
+                const elapsed = last.date >= CONTRACT.start ? daysBetween(CONTRACT.start, last.date) : 1;
+                const daily = used / elapsed;
+                const pace = CONTRACT.annual / 365;
+                const remaining = Math.max(0, CONTRACT.annual - used);
+                const projected = daily * 365;
+                const good = projected <= CONTRACT.annual;
+
+                rolling('totalUsed', fmt(used, 1) + ' kWh', forceRoll);
+                rolling('currentMeter', fmt(last.meter, 1) + ' kWh', forceRoll);
                 $('remainingNote').textContent = 'დარჩა ' + fmt(remaining, 1) + ' kWh წლიური პაკეტიდან';
-                rolling('dailyAvg', fmt(daily, 2) + ' kWh');
-                const projected = daily * 365
-                  , good = projected <= CONTRACT.annual;
-                rolling('annualProjection', fmt(projected, 0) + ' kWh');
+                rolling('dailyAvg', fmt(daily, 2) + ' kWh', forceRoll);
+                $('dailyRecNote').textContent = 'რეკომენდებული: ' + fmt(pace, 2) + ' kWh/დღე';
+                rolling('annualProjection', fmt(projected, 0) + ' kWh', forceRoll);
                 $('projectionCard').className = 'metric projection ' + (good ? 'good' : 'bad');
-                $('projectionNote').textContent = (good ? 'წლიურ ლიმიტში ეტევა' : 'წლიურ ლიმიტს აჭარბებს') + ' · ' + fmt(Math.abs(projected - CONTRACT.annual), 0) + ' kWh';
                 $('trend').textContent = good ? 'დადებითი' : 'უარყოფითი';
                 $('trend').className = 'value ' + (good ? 'positive' : 'negative');
-                $('trendNote').textContent = (good ? 'ლიმიტზე დაბალი ტემპი' : 'ლიმიტზე მაღალი ტემპი') + ' · ' + fmt(Math.abs(delta), 2) + ' kWh/დღე';
-                const from = toISO($('fromDate').value) || CONTRACT.start
-                  , to = toISO($('toDate').value) || last.date
-                  , filtered = readings.filter(r => r.date >= from && r.date <= to);
-                let labels = filtered.map(r => showDate(r.date))
-                  , actual = filtered.map(r => r.meter - CONTRACT.initial)
-                  , target = filtered.map(r => Math.max(0, daysBetween(CONTRACT.start, r.date) - 1) * pace);
+
+                const from = toISO($('fromDate').value) || CONTRACT.start;
+                const to = toISO($('toDate').value) || last.date;
+                const filtered = readings.filter(r => r.date >= from && r.date <= to);
+
+                let labels = filtered.map(r => showDate(r.date));
+                let actual = filtered.map(r => Math.max(0, r.meter - baseline.meter));
+                let target = filtered.map(r => r.date < CONTRACT.start ? 0 : Math.max(0, daysBetween(CONTRACT.start, r.date) - 1) * pace);
+
+                // Difference compared to the previous chronological reading
+                let deltas = filtered.map(r => {
+                    const prev = readings.filter(x => x.date < r.date).at(-1);
+                    return prev ? Math.max(0, r.meter - prev.meter) : 0;
+                });
+
                 if (!filtered.length) {
                     labels = ['მონაცემი არ არის'];
                     actual = [null];
-                    target = [null]
+                    target = [null];
+                    deltas = [null];
                 }
-                if (chart)
-                    chart.destroy();
+
+                const tooltipEl = $('chartTooltip');
+                tooltipEl.classList.remove('visible');
+
+                if (chart) chart.destroy();
+
+                // Progressive left-to-right drawing animation
+                const totalDuration = 950;
+                const delayBetweenPoints = filtered.length > 1 ? Math.min(240, totalDuration / filtered.length) : 550;
+                const previousY = ctx => {
+                    if (ctx.index === 0) return ctx.chart.scales.y.getPixelForValue(0);
+                    const prev = ctx.chart.getDatasetMeta(ctx.datasetIndex)?.data?.[ctx.index - 1];
+                    return prev ? prev.getProps(['y'], true).y : ctx.chart.scales.y.getPixelForValue(0);
+                };
+
                 chart = new Chart($('usageChart'), {
                     type: 'line',
                     data: {
@@ -1721,7 +1837,11 @@
                             fill: true,
                             tension: .28,
                             borderWidth: 2.5,
-                            pointRadius: 4
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            pointHoverBackgroundColor: '#168f91',
+                            pointHoverBorderColor: '#ffffff',
+                            pointHoverBorderWidth: 2
                         }, {
                             label: 'წლიური პაკეტის ტემპი',
                             data: target,
@@ -1730,15 +1850,44 @@
                             borderDash: [6, 5],
                             tension: .25,
                             borderWidth: 2,
-                            pointRadius: 2
+                            pointRadius: 2.5,
+                            pointHoverRadius: 5,
+                            pointHoverBackgroundColor: '#4779d5',
+                            pointHoverBorderColor: '#ffffff',
+                            pointHoverBorderWidth: 2
                         }]
                     },
+                    plugins: [hoverLinePlugin],
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
                         interaction: {
                             mode: 'index',
                             intersect: false
+                        },
+                        animations: {
+                            x: {
+                                type: 'number',
+                                easing: 'linear',
+                                duration: delayBetweenPoints,
+                                from: NaN,
+                                delay(ctx) {
+                                    if (ctx.type !== 'data' || ctx.xStarted) return 0;
+                                    ctx.xStarted = true;
+                                    return ctx.index * delayBetweenPoints;
+                                }
+                            },
+                            y: {
+                                type: 'number',
+                                easing: 'easeOutCubic',
+                                duration: delayBetweenPoints,
+                                from: previousY,
+                                delay(ctx) {
+                                    if (ctx.type !== 'data' || ctx.yStarted) return 0;
+                                    ctx.yStarted = true;
+                                    return ctx.index * delayBetweenPoints;
+                                }
+                            }
                         },
                         plugins: {
                             legend: {
@@ -1749,8 +1898,44 @@
                                 }
                             },
                             tooltip: {
-                                callbacks: {
-                                    label: c => c.dataset.label + ': ' + fmt(c.parsed.y, 1) + ' kWh'
+                                enabled: false,
+                                external(context) {
+                                    const { chart: c, tooltip } = context;
+                                    if (!tooltip || tooltip.opacity === 0 || !tooltip.dataPoints?.length) {
+                                        tooltipEl.classList.remove('visible');
+                                        return;
+                                    }
+                                    const idx = tooltip.dataPoints[0].dataIndex;
+                                    if (actual[idx] === null || actual[idx] === undefined) {
+                                        tooltipEl.classList.remove('visible');
+                                        return;
+                                    }
+                                    const dateLabel = labels[idx];
+                                    const actVal = actual[idx];
+                                    const tgtVal = target[idx];
+                                    const diffVal = deltas[idx];
+
+                                    tooltipEl.innerHTML =
+                                        `<div class="ct-title">${dateLabel}</div>` +
+                                        `<div class="ct-row"><span class="ct-label"><span class="ct-dot" style="background:#168f91"></span>ფაქტობრივი მოხმარება</span><span class="ct-val">${fmt(actVal, 1)} kWh</span></div>` +
+                                        `<div class="ct-row"><span class="ct-label"><span class="ct-dot" style="background:#4779d5"></span>წლიური პაკეტის ტემპი</span><span class="ct-val">${fmt(tgtVal, 1)} kWh</span></div>` +
+                                        `<div class="ct-row ct-diff"><span class="ct-label">შედარება წინა ჩვენებასთან</span><span class="ct-val">${diffVal > 0 ? '+' : ''}${fmt(diffVal, 1)} kWh</span></div>`;
+
+                                    tooltipEl.classList.add('visible');
+
+                                    const wrapW = c.canvas.parentNode.clientWidth;
+                                    const wrapH = c.canvas.parentNode.clientHeight;
+                                    const tipW = tooltipEl.offsetWidth;
+                                    const tipH = tooltipEl.offsetHeight;
+
+                                    let left = tooltip.caretX + 16;
+                                    if (left + tipW > wrapW - 8) {
+                                        left = Math.max(8, tooltip.caretX - tipW - 16);
+                                    }
+                                    const top = Math.max(8, Math.min(wrapH - tipH - 8, tooltip.caretY - tipH / 2));
+
+                                    tooltipEl.style.left = left + 'px';
+                                    tooltipEl.style.top = top + 'px';
                                 }
                             }
                         },
@@ -1789,30 +1974,45 @@
                     toast('PDF ბიბლიოთეკა ვერ ჩაიტვირთა. შეამოწმე ინტერნეტკავშირი.');
                     return
                 }
-                const last = readings.at(-1) || {
+                const baseline = getBaseline();
+                const contractReadings = readings.filter(r => r.date >= CONTRACT.start);
+                const pdfReadings = contractReadings.length ? contractReadings : readings;
+                const last = pdfReadings.at(-1) || {
                     date: CONTRACT.start,
                     meter: CONTRACT.initial
-                }
-                  , used = last.meter - CONTRACT.initial
-                  , elapsed = daysBetween(CONTRACT.start, last.date)
-                  , daily = used / elapsed
-                  , projection = daily * 365
-                  , pace = CONTRACT.annual / 365;
+                };
+                const used = Math.max(0, last.meter - baseline.meter);
+                const elapsed = last.date >= CONTRACT.start ? daysBetween(CONTRACT.start, last.date) : 1;
+                const daily = used / elapsed;
+                const projection = daily * 365;
+                const pace = CONTRACT.annual / 365;
 
-                // Newest at the top (matching the history table)
-                const rows = [...readings].reverse().map(r => {
-                    const chronoIndex = readings.indexOf(r);
-                    const prev = chronoIndex > 0 ? readings[chronoIndex - 1].meter : CONTRACT.initial;
-                    return `<tr><td style="padding:7px 9px;border-bottom:1px solid #e5ebf3">${showDate(r.date)}</td><td style="padding:7px 9px;border-bottom:1px solid #e5ebf3">${fmt(r.meter, 1)}</td><td style="padding:7px 9px;border-bottom:1px solid #e5ebf3">${chronoIndex > 0 ? fmt(r.meter - prev, 1) : '0,0'}</td><td style="padding:7px 9px;border-bottom:1px solid #e5ebf3">${fmt(r.meter - CONTRACT.initial, 1)}</td></tr>`;
+                // Newest at the top
+                const rows = [...pdfReadings].reverse().map(r => {
+                    const prev = readings.filter(x => x.date < r.date).at(-1);
+                    const period = prev ? Math.max(0, r.meter - prev.meter) : 0;
+                    const total = Math.max(0, r.meter - baseline.meter);
+                    return `<tr><td style="padding:7px 9px;border-bottom:1px solid #e5ebf3">${showDate(r.date)}</td><td style="padding:7px 9px;border-bottom:1px solid #e5ebf3">${fmt(r.meter, 1)}</td><td style="padding:7px 9px;border-bottom:1px solid #e5ebf3">${fmt(period, 1)}</td><td style="padding:7px 9px;border-bottom:1px solid #e5ebf3">${fmt(total, 1)}</td></tr>`;
                 }).join('');
 
-                // Standard vertical chart (matching main page design, compact height)
+                // Ultra-high-res chart rendered wide, then rotated 90° clockwise for crisp vertical display on A4
                 const graphCanvas = document.createElement('canvas');
-                graphCanvas.width = 960;
-                graphCanvas.height = 360;
-                const graphLabels = readings.map(r => showDate(r.date));
-                const graphValues = readings.map(r => r.meter - CONTRACT.initial);
-                const graphTarget = readings.map(r => Math.max(0, daysBetween(CONTRACT.start, r.date) - 1) * pace);
+                graphCanvas.width = 2400;
+                graphCanvas.height = 1560;
+                const graphLabels = pdfReadings.map(r => showDate(r.date));
+                const graphValues = pdfReadings.map(r => Math.max(0, r.meter - baseline.meter));
+                const graphTarget = pdfReadings.map(r => r.date < CONTRACT.start ? 0 : Math.max(0, daysBetween(CONTRACT.start, r.date) - 1) * pace);
+
+                const whiteBgPlugin = {
+                    id: 'whiteBg',
+                    beforeDraw(c) {
+                        const ctx = c.ctx;
+                        ctx.save();
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, c.width, c.height);
+                        ctx.restore();
+                    }
+                };
 
                 const pdfChart = new Chart(graphCanvas, {
                     type: 'line',
@@ -1822,69 +2022,122 @@
                             label: 'ფაქტობრივი მოხმარება',
                             data: graphValues,
                             borderColor: '#168f91',
-                            backgroundColor: '#168f9118',
+                            backgroundColor: '#168f911c',
                             fill: true,
                             tension: .28,
-                            borderWidth: 2.5,
-                            pointRadius: 3.5
+                            borderWidth: 6,
+                            pointRadius: 8,
+                            pointBackgroundColor: '#168f91',
+                            pointBorderColor: '#ffffff',
+                            pointBorderWidth: 2.5
                         }, {
                             label: 'წლიური პაკეტის ტემპი',
                             data: graphTarget,
                             borderColor: '#4779d5',
                             backgroundColor: 'transparent',
-                            borderDash: [6, 5],
+                            borderDash: [16, 12],
                             tension: .25,
-                            borderWidth: 2,
-                            pointRadius: 2
+                            borderWidth: 5,
+                            pointRadius: 5,
+                            pointBackgroundColor: '#4779d5'
                         }]
                     },
+                    plugins: [whiteBgPlugin],
                     options: {
                         responsive: false,
                         animation: false,
+                        devicePixelRatio: 1,
                         maintainAspectRatio: false,
+                        layout: {
+                            padding: { top: 24, right: 32, bottom: 20, left: 20 }
+                        },
                         plugins: {
                             legend: {
                                 position: 'top',
                                 labels: {
-                                    color: '#64748b',
+                                    color: '#33465d',
                                     usePointStyle: true,
-                                    boxWidth: 8,
-                                    font: { size: 12 }
+                                    boxWidth: 16,
+                                    padding: 28,
+                                    font: { family: 'Manrope, "Noto Sans Georgian", Arial, sans-serif', size: 28, weight: '600' }
                                 }
                             }
                         },
                         scales: {
                             x: {
                                 ticks: {
-                                    color: '#718096',
-                                    maxRotation: 0,
-                                    autoSkip: true,
-                                    font: { size: 11 }
+                                    color: '#475569',
+                                    maxRotation: 35,
+                                    minRotation: 0,
+                                    autoSkip: false,
+                                    padding: 12,
+                                    font: { family: 'Manrope, "Noto Sans Georgian", Arial, sans-serif', size: 24 }
                                 },
-                                grid: { color: '#e8edf3' }
+                                grid: { color: '#e2e8f0', lineWidth: 1.5 }
                             },
                             y: {
                                 beginAtZero: true,
                                 title: {
                                     display: true,
                                     text: 'kWh',
-                                    color: '#718096',
-                                    font: { size: 12 }
+                                    color: '#475569',
+                                    font: { family: 'Manrope, "Noto Sans Georgian", Arial, sans-serif', size: 26, weight: '600' }
                                 },
                                 ticks: {
-                                    color: '#718096',
-                                    font: { size: 11 }
+                                    color: '#475569',
+                                    padding: 12,
+                                    font: { family: 'Manrope, "Noto Sans Georgian", Arial, sans-serif', size: 24 }
                                 },
-                                grid: { color: '#e8edf3' }
+                                grid: { color: '#e2e8f0', lineWidth: 1.5 }
                             }
                         }
                     }
                 });
 
-                const chartImage = graphCanvas.toDataURL('image/png');
+                // Rotate 90° clockwise onto a crisp portrait canvas
+                const rotCanvas = document.createElement('canvas');
+                rotCanvas.width = graphCanvas.height;
+                rotCanvas.height = graphCanvas.width;
+                const rctx = rotCanvas.getContext('2d');
+                rctx.imageSmoothingEnabled = true;
+                rctx.imageSmoothingQuality = 'high';
+                rctx.fillStyle = '#ffffff';
+                rctx.fillRect(0, 0, rotCanvas.width, rotCanvas.height);
+                rctx.translate(rotCanvas.width, 0);
+                rctx.rotate(Math.PI / 2);
+                rctx.drawImage(graphCanvas, 0, 0, graphCanvas.width, graphCanvas.height);
+
+                const chartImage = rotCanvas.toDataURL('image/png');
                 const wrap = document.createElement('div');
-                wrap.style.cssText = 'font-family:Manrope,"Noto Sans Georgian",Arial,sans-serif;color:#172238;background:white;padding:18px 22px;width:100%;';
-                wrap.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><h1 style="color:#137f82;margin:0;font-size:21px">Stromverbrauch</h1><span style="font-size:12px;color:#738099">ანგარიშის თარიღი: ${showDate(today())}</span></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 18px;font-size:12px"><div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">სულ მოხმარება<br><b style="font-size:14px">${fmt(used, 1)} kWh</b></div><div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">დღიური საშუალო<br><b style="font-size:14px">${fmt(daily, 2)} kWh</b></div><div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">წლიური პროგნოზი<br><b style="font-size:14px">${fmt(projection, 0)} kWh</b></div><div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">მიმდინარე ჩვენება<br><b style="font-size:14px">${fmt(last.meter, 1)} kWh</b></div><div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">დარჩენილი პაკეტი<br><b style="font-size:14px">${fmt(Math.max(0, CONTRACT.annual - used), 1)} kWh</b></div><div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">წლიური ლიმიტი<br><b style="font-size:14px">${fmt(CONTRACT.annual, 0)} kWh</b></div></div><div style="page-break-inside:avoid;margin-bottom:18px"><h2 style="font-size:15px;margin:0 0 8px">მოხმარების ცვლილების გრაფიკი</h2>${chartImage ? `<img src="${chartImage}" style="display:block;width:100%;height:auto;max-height:74mm;object-fit:contain;border:1px solid #e5ebf3;border-radius:8px;padding:6px">` : '<p>გრაფიკის მონაცემი არ არის.</p>'}</div><h2 style="font-size:15px;margin:0 0 8px">მრიცხველის ისტორია</h2><table style="width:100%;border-collapse:collapse;font-size:11px;text-align:left"><thead><tr><th style="background:#eef2f8;padding:8px 9px">თარიღი</th><th style="background:#eef2f8;padding:8px 9px">მრიცხველის ჩვენება (kWh)</th><th style="background:#eef2f8;padding:8px 9px">პერიოდის მოხმარება (kWh)</th><th style="background:#eef2f8;padding:8px 9px">სულ მოხმარება (kWh)</th></tr></thead><tbody>${rows}</tbody></table>`;
+                wrap.style.cssText = 'font-family:Manrope,"Noto Sans Georgian",Arial,sans-serif;color:#172238;background:white;padding:18px 20px;width:100%;';
+                wrap.innerHTML =
+                    `<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">` +
+                        `<h1 style="color:#137f82;margin:0;font-size:21px">Stromverbrauch</h1>` +
+                        `<span style="font-size:12px;color:#738099">ანგარიშის თარიღი: ${showDate(today())}</span>` +
+                    `</div>` +
+                    `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 20px;font-size:12px">` +
+                        `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">სულ მოხმარება<br><b style="font-size:14px">${fmt(used, 1)} kWh</b></div>` +
+                        `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">დღიური საშუალო<br><b style="font-size:14px">${fmt(daily, 2)} kWh</b></div>` +
+                        `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">წლიური პროგნოზი<br><b style="font-size:14px">${fmt(projection, 0)} kWh</b></div>` +
+                        `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">მიმდინარე ჩვენება<br><b style="font-size:14px">${fmt(last.meter, 1)} kWh</b></div>` +
+                        `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">დარჩენილი პაკეტი<br><b style="font-size:14px">${fmt(Math.max(0, CONTRACT.annual - used), 1)} kWh</b></div>` +
+                        `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">წლიური ლიმიტი<br><b style="font-size:14px">${fmt(CONTRACT.annual, 0)} kWh</b></div>` +
+                    `</div>` +
+                    `<h2 style="font-size:15px;margin:0 0 8px">მრიცხველის ისტორია</h2>` +
+                    `<table style="width:100%;border-collapse:collapse;font-size:11px;text-align:left">` +
+                        `<thead><tr>` +
+                            `<th style="background:#eef2f8;padding:8px 9px">თარიღი</th>` +
+                            `<th style="background:#eef2f8;padding:8px 9px">მრიცხველის ჩვენება (kWh)</th>` +
+                            `<th style="background:#eef2f8;padding:8px 9px">პერიოდის მოხმარება (kWh)</th>` +
+                            `<th style="background:#eef2f8;padding:8px 9px">სულ მოხმარება (kWh)</th>` +
+                        `</tr></thead>` +
+                        `<tbody>${rows}</tbody>` +
+                    `</table>` +
+                    `<div style="page-break-before:always;break-before:page;page-break-inside:avoid">` +
+                        `<h2 style="font-size:15px;margin:0 0 10px">მოხმარების ცვლილების გრაფიკი</h2>` +
+                        `<img src="${chartImage}" style="display:block;width:100%;height:auto;max-height:252mm;object-fit:contain;border:1px solid #e5ebf3;border-radius:8px;padding:4px">` +
+                    `</div>`;
+
                 document.body.appendChild(wrap);
                 const btn = $('exportData');
                 btn.disabled = true;
@@ -1894,11 +2147,11 @@
                         margin: 8,
                         filename: 'Stromverbrauch-Bericht.pdf',
                         image: {
-                            type: 'jpeg',
-                            quality: .96
+                            type: 'png',
+                            quality: 1
                         },
                         html2canvas: {
-                            scale: 2,
+                            scale: 3,
                             useCORS: true,
                             backgroundColor: '#ffffff'
                         },
@@ -1907,7 +2160,7 @@
                             format: 'a4',
                             orientation: 'portrait'
                         },
-                        pagebreak: { mode: ['css','legacy'], avoid: ['tr'] }
+                        pagebreak: { mode: ['css', 'legacy'], avoid: ['tr'] }
                     }).from(wrap).save();
                     toast('PDF ანგარიში ჩამოიტვირთა.', 'success')
                 } catch (e) {
@@ -1922,38 +2175,28 @@
             }
 
             function renderHistory() {
+                const baseline = getBaseline();
                 const ordered = readings.map((r, index) => ({ r, index })).sort((a, b) => b.r.date.localeCompare(a.r.date));
                 $('historyBody').innerHTML = ordered.map(({r, index}) => {
-                    const chronologicalPrevious = readings.filter(x => x.date < r.date).sort((a,b) => b.date.localeCompare(a.date))[0];
-                    const period = chronologicalPrevious ? r.meter - chronologicalPrevious.meter : r.meter - CONTRACT.initial;
-                    const total = r.meter - CONTRACT.initial;
-                    return `<tr data-index="${index}"><td>${showDate(r.date)}</td><td>${fmt(r.meter, 1)} kWh</td><td>${fmt(period, 1)} kWh</td><td>${fmt(total, 1)} kWh</td><td><button class="history-action" title="შეცვლა" aria-label="შეცვლა" onclick="editReading(${index})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>${index ? `<button class="history-action danger" title="წაშლა" aria-label="წაშლა" onclick="removeReading(${index})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button>` : ''}</td></tr>`;
+                    const chronologicalPrevious = readings.filter(x => x.date < r.date).sort((a, b) => b.date.localeCompare(a.date))[0];
+                    const period = chronologicalPrevious ? Math.max(0, r.meter - chronologicalPrevious.meter) : 0;
+                    const total = r.date < CONTRACT.start ? null : Math.max(0, r.meter - baseline.meter);
+                    const canDelete = readings.length > 1 && r.date !== CONTRACT.start;
+                    return `<tr data-index="${index}"><td>${showDate(r.date)}</td><td>${fmt(r.meter, 1)} kWh</td><td>${fmt(period, 1)} kWh</td><td>${total === null ? '—' : fmt(total, 1) + ' kWh'}</td><td><button class="history-action" title="შეცვლა" aria-label="შეცვლა" onclick="editReading(${index})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>${canDelete ? `<button class="history-action danger" title="წაშლა" aria-label="წაშლა" onclick="removeReading(${index})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button>` : ''}</td></tr>`;
                 }).join('');
             }
+
             if (window.particlesJS) {
                 particlesJS('particles-js', {
                     particles: {
                         number: {
                             value: 85,
-                            density: {
-                                enable: true,
-                                value_area: 900
-                            }
+                            density: { enable: true, value_area: 900 }
                         },
-                        color: {
-                            value: '#78c8c4'
-                        },
-                        shape: {
-                            type: 'circle'
-                        },
-                        opacity: {
-                            value: .35,
-                            random: true
-                        },
-                        size: {
-                            value: 2,
-                            random: true
-                        },
+                        color: { value: '#78c8c4' },
+                        shape: { type: 'circle' },
+                        opacity: { value: .35, random: true },
+                        size: { value: 2, random: true },
                         line_linked: {
                             enable: true,
                             distance: 145,
@@ -1973,21 +2216,14 @@
                     interactivity: {
                         detect_on: 'canvas',
                         events: {
-                            onhover: {
-                                enable: true,
-                                mode: 'grab'
-                            },
-                            onclick: {
-                                enable: false
-                            },
+                            onhover: { enable: true, mode: 'grab' },
+                            onclick: { enable: false },
                             resize: true
                         },
                         modes: {
                             grab: {
                                 distance: 150,
-                                line_linked: {
-                                    opacity: .4
-                                }
+                                line_linked: { opacity: .4 }
                             }
                         }
                     },
