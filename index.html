@@ -1186,7 +1186,7 @@
                 <article class="metric">
                     <div class="label">დღიური საშუალო</div>
                     <div class="value" id="dailyAvg">0 kWh</div>
-                    <div class="note" id="dailyRecNote">რეკომენდებული: 2,74 kWh/დღე</div>
+                    <div class="note" id="dailyRecNote">რეკომენდებული: 2,56 kWh/დღე</div>
                 </article>
                 <article class="metric">
                     <div class="label">დინამიკა</div>
@@ -1298,6 +1298,7 @@
             };
             const CONTRACT = {
                 start: '2026-10-08',
+                end: '2027-11-03',
                 supplyStart: '2026-11-03',
                 initial: 6260,
                 annual: 1000,
@@ -1314,6 +1315,7 @@
             const dateObj = s => new Date(s + 'T12:00:00');
             const elapsedDays = (a, b) => Math.max(0, Math.round((dateObj(b) - dateObj(a)) / 86400000));
             const daysBetween = (a, b) => Math.max(1, elapsedDays(a, b));
+            const PERIOD_DAYS = daysBetween(CONTRACT.start, CONTRACT.end);
             const today = () => {
                 const d = new Date();
                 return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
@@ -1636,7 +1638,7 @@
                 $('readingDate').value = showDate(today());
                 $('addReading').textContent = 'დამატება'
             }
-async function addReading() {
+            async function addReading() {
                 const raw = $('newReading').value.trim();
                 const meter = Number(raw);
                 const date = toISO($('readingDate').value);
@@ -1806,10 +1808,10 @@ async function addReading() {
                 const used = Math.max(0, last.meter - baseline.meter);
                 const elapsed = last.date >= CONTRACT.start ? daysBetween(CONTRACT.start, last.date) : 1;
                 const daily = used / elapsed;
-                const pace = CONTRACT.annual / 365;
+                const pace = CONTRACT.annual / PERIOD_DAYS;
                 const remaining = Math.max(0, CONTRACT.annual - used);
-                const projected = daily * 365;
-                const good = projected <= CONTRACT.annual;
+                const projected = daily * PERIOD_DAYS;
+                const good = projected <= CONTRACT.annual + 1e-6;
 
                 rolling('totalUsed', fmt(used, 1) + ' kWh', forceRoll);
                 rolling('currentMeter', fmt(last.meter, 1) + ' kWh', forceRoll);
@@ -2003,8 +2005,8 @@ async function addReading() {
                 const used = Math.max(0, last.meter - baseline.meter);
                 const elapsed = last.date >= CONTRACT.start ? daysBetween(CONTRACT.start, last.date) : 1;
                 const daily = used / elapsed;
-                const projection = daily * 365;
-                const pace = CONTRACT.annual / 365;
+                const projection = daily * PERIOD_DAYS;
+                const pace = CONTRACT.annual / PERIOD_DAYS;
 
                 // Newest at the top
                 const rows = [...pdfReadings].reverse().map(r => {
