@@ -21,7 +21,7 @@
                 --line: #dce3ee;
                 --text: #172238;
                 --muted: #738099;
-                --cyan: #5b55d9;
+                --cyan: #168f91;
                 --blue: #2876c7;
                 --green: #21865b;
                 --red: #d83d55;
@@ -106,6 +106,7 @@
             }
 
             .brand h1 {
+                -webkit-user-select: none; user-select: none;
                 font-size: 21px;
                 letter-spacing: .2px;
                 margin: 0;
@@ -142,7 +143,7 @@
                 border: 0;
                 border-radius: 10px;
                 padding: 13px 18px;
-                background: linear-gradient(100deg,#5b55d9,#2876c7);
+                background: linear-gradient(100deg,#168f91,#2876c7);
                 color: white;
                 font-weight: 700;
                 width: 100%;
@@ -527,7 +528,7 @@
             }
 
             .entry-form button {
-                background: #5b55d9;
+                background: #168f91;
                 color: white;
                 border: 0;
                 border-radius: 10px;
@@ -643,7 +644,7 @@
                 width: 46px;
                 height: 46px;
                 border: 4px solid #d9def3;
-                border-top-color: #5b55d9;
+                border-top-color: #168f91;
                 border-radius: 50%;
                 animation: spin .75s linear infinite
             }
@@ -761,11 +762,14 @@
             }
 
             .brand-mark {
+                -webkit-user-select: none; user-select: none;
+                pointer-events: none;
                 width: 34px;
                 height: 34px
             }
 
             .brand h1 {
+                -webkit-user-select: none; user-select: none;
                 font-size: 19px;
                 font-weight: 800;
                 letter-spacing: .1px
@@ -789,6 +793,8 @@
             }
 
             .top-brand .brand-mark {
+                -webkit-user-select: none; user-select: none;
+                pointer-events: none;
                 width: 34px;
                 height: 34px
             }
@@ -807,10 +813,11 @@
             }
 
             .icon-btn:hover {
-                background: #eef2ff;
-                border-color: #aaa8ef;
-                color: #514bc4
+                background: #eef7f7;
+                border-color: #9bd2d0;
+                color: #137f82
             }
+            #logoutBtn:hover { color:#d83d55!important; background:#fff1f2; border-color:#efb8c1; }
 
             .icon-btn svg {
                 width: 20px;
@@ -820,7 +827,7 @@
             }
 
             .icon-btn:focus-visible {
-                outline: 3px solid #625ce055;
+                outline: 3px solid #168f9155;
                 outline-offset: 2px
             }
 
@@ -837,24 +844,27 @@
             }
 
             .toast-area {
-                top: 18px;
+                top: auto;
                 right: 18px;
-                bottom: auto;
+                bottom: 18px;
                 align-items: flex-end
             }
+            .toast { display:flex; align-items:center; gap:10px; }
+            .toast-icon { width:21px; height:21px; flex:none; display:grid; place-items:center; font-weight:800; }
+            .toast.error-toast .toast-icon { color:#d83d55; }
+            .toast.success-toast .toast-icon { color:#21865b; }
+            .toast.info-toast { border-left:4px solid #2876c7; }
+            .toast.info-toast .toast-icon { color:#2876c7; }
+            .toast.warning-toast { border-left:4px solid #c58a18; }
+            .toast.warning-toast .toast-icon { color:#c58a18; }
 
             .toast {
                 animation: toastRise .48s cubic-bezier(.2,.8,.2,1) both;
                 border-radius: 12px
             }
 
-            .toast.error-toast {
-                border-left: 4px solid var(--red)
-            }
-
-            .toast.success-toast {
-                border-left: 4px solid var(--green)
-            }
+            .toast.error-toast { border-left: 4px solid var(--red) }
+            .toast.success-toast { border-left: 4px solid var(--green) }
 
             @keyframes toastRise {
                 from {
@@ -900,7 +910,7 @@
 
             .entry-form button {
                 min-height: 48px;
-                background: linear-gradient(110deg,#5b55d9,#2876c7)
+                background: linear-gradient(110deg,#168f91,#2876c7)
             }
 
             .history-action {
@@ -992,6 +1002,24 @@
                 width: 100%;
             }
             .table-wrap table { width: 100%; }
+        
+            /* Custom calendar shared by the settings form and chart filters */
+            .calendar-pop {
+                position:fixed; z-index:100; width:290px; padding:14px; background:#fff;
+                border:1px solid #dce3ee; border-radius:14px; box-shadow:0 18px 48px #17223830;
+            }
+            .calendar-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+            .calendar-head strong { font-size:14px; }
+            .calendar-nav { border:0; background:#eef7f7; color:#168f91; border-radius:8px; width:30px; height:30px; font-size:18px; }
+            .calendar-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center; }
+            .calendar-grid span { color:#8491a5; font-size:11px; padding:5px 0; }
+            .calendar-grid button { border:0; background:transparent; color:#25364d; border-radius:8px; min-height:32px; }
+            .calendar-grid button:hover,.calendar-grid button.selected { background:#168f91; color:#fff; }
+            .calendar-grid button.today { outline:1px solid #168f91; }
+            .calendar-grid button:disabled { opacity:.25; cursor:default; }
+            #readingDate,#fromDate,#toDate { cursor:pointer; }
+            @media(max-width:520px) { .calendar-pop { width:min(290px,calc(100vw - 24px)); } }
+
         </style>
     </head>
     <body>
@@ -1000,11 +1028,11 @@
             <div class="login-card">
                 <div class="brand">
                     <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-                        <path d="M27 3 10 26h11l-2 19 19-27H26l1-15Z" stroke="#625ce0" stroke-width="2.8" stroke-linejoin="round"/>
+                        <path d="M27 3 10 26h11l-2 19 19-27H26l1-15Z" stroke="#168f91" stroke-width="2.8" stroke-linejoin="round"/>
                         <path d="M5 8h9M34 40h9" stroke="#2876c7" stroke-width="2.5" stroke-linecap="round"/>
                     </svg>
                     <div>
-                        <h1>Stromverbrauch</h1>
+                        <h1 draggable="false">Stromverbrauch</h1>
                     </div>
                 </div>
                 <h2>ავტორიზაცია</h2>
@@ -1026,7 +1054,7 @@
             <header class="topbar">
                 <div class="top-brand" id="topBrand" title="განახლება">
                     <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-                        <path d="M27 3 10 26h11l-2 19 19-27H26l1-15Z" stroke="#625ce0" stroke-width="2.8" stroke-linejoin="round"/>
+                        <path d="M27 3 10 26h11l-2 19 19-27H26l1-15Z" stroke="#168f91" stroke-width="2.8" stroke-linejoin="round"/>
                         <path d="M5 8h9M34 40h9" stroke="#2876c7" stroke-width="2.5" stroke-linecap="round"/>
                     </svg>
                     <div>
@@ -1035,12 +1063,12 @@
                 </div>
                 <div class="top-actions">
                     <button class="icon-btn" id="settingsBtn" title="პარამეტრები" aria-label="პარამეტრები">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="3"/>
-                            <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.9Z"/>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/>
+                            <path d="m19.4 13.5 1.1.9-1.2 2.1-1.4-.5a7.8 7.8 0 0 1-1.4.8l-.2 1.5h-2.5l-.2-1.5a7.8 7.8 0 0 1-1.4-.8l-1.4.5-1.2-2.1 1.1-.9a7 7 0 0 1 0-1.6l-1.1-.9 1.2-2.1 1.4.5a7.8 7.8 0 0 1 1.4-.8l.2-1.5h2.5l.2 1.5a7.8 7.8 0 0 1 1.4.8l1.4-.5 1.2 2.1-1.1.9a7 7 0 0 1 0 1.6Z"/>
                         </svg>
                     </button>
-                    <button class="icon-btn" id="logoutBtn" title="გასვლა" aria-label="გასვლა">
+                    <button class="icon-btn" id="logoutBtn" style="color:#d83d55;border-color:#f1c7ce" title="გასვლა" aria-label="გასვლა">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M10 17l5-5-5-5M15 12H3"/>
                             <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>
@@ -1133,7 +1161,7 @@
                         </div>
                         <div class="setting-card">
                             <h3>მონაცემების გადმოწერა</h3>
-                            <p>მონაცემების სრული ანგარიშის გადმოწერა: ისტორიის ცხრილი, მოხმარების გრაფიკი და ყველა გამოთვლილი მაჩვენებელი.</p>
+                            
                             <button class="icon-btn" id="exportData" title="PDF ანგარიშის გადმოწერა" aria-label="PDF ანგარიშის გადმოწერა">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M12 3v12m0 0 4-4m-4 4-4-4"/>
@@ -1162,8 +1190,8 @@
                     </div>
                 </div>
             </div>
-            <div class="toast-area" id="toastArea" aria-live="polite"></div>
         </main>
+        <div class="toast-area" id="toastArea" aria-live="polite"></div>
         <script>
 
             const firebaseConfig = {
@@ -1232,8 +1260,18 @@
             }
             function toast(message, type='error') {
                 const el = document.createElement('div');
-                el.className = 'toast ' + (type === 'success' ? 'success-toast' : 'error-toast');
-                el.textContent = message;
+                const kinds = { error: ['error-toast','!'], success: ['success-toast','✓'], info: ['info-toast','i'], warning: ['warning-toast','!'] };
+                const [cls, symbol] = kinds[type] || kinds.error;
+                el.className = 'toast ' + cls;
+                const icon = document.createElement('span');
+                icon.className = 'toast-icon';
+                icon.setAttribute('aria-hidden','true');
+                icon.innerHTML = type === 'error' || type === 'warning'
+                    ? '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 22 20H2L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg>'
+                    : type === 'info' ? '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9h.01"/></svg>' : '✓';
+                const text = document.createElement('span');
+                text.textContent = message;
+                el.append(icon, text);
                 $('toastArea').appendChild(el);
                 setTimeout( () => {
                     el.style.animation = 'toastOut .25s ease-in forwards';
@@ -1287,7 +1325,7 @@
                   , username = $('username').value.trim()
                   , password = $('password').value;
                 if (username !== 'alex' || password !== '2911') {
-                    $('loginError').textContent = 'მომხმარებელი ან პაროლი არასწორია.';
+                    $('loginError').textContent = '';
                     $('password').setAttribute('aria-invalid', 'true');
                     toast('მომხმარებელი ან პაროლი არასწორია.');
                     return
@@ -1330,10 +1368,53 @@
                 toast('სისტემიდან გამოხვედით.', 'success')
             }
             );
+            let activeCalendar = null;
+            function attachCalendar(input) {
+                input.setAttribute('readonly','readonly');
+                input.addEventListener('click', () => openCalendar(input));
+                input.addEventListener('focus', () => openCalendar(input));
+            }
+            function openCalendar(input) {
+                closeCalendar();
+                const current = toISO(input.value) || today();
+                const parsed = dateObj(current);
+                let year = parsed.getFullYear(), month = parsed.getMonth();
+                const pop = document.createElement('div');
+                pop.className = 'calendar-pop';
+                document.body.appendChild(pop);
+                activeCalendar = pop;
+                const draw = () => {
+                    const first = new Date(year, month, 1).getDay();
+                    const offset = (first + 6) % 7;
+                    const count = new Date(year, month + 1, 0).getDate();
+                    const monthName = new Intl.DateTimeFormat('ka-GE',{month:'long',year:'numeric'}).format(new Date(year,month,1));
+                    let cells = ['ორშ','სამ','ოთხ','ხუთ','პარ','შაბ','კვი'].map(x=>`<span>${x}</span>`).join('');
+                    for(let i=0;i<offset;i++) cells += '<span></span>';
+                    for(let day=1;day<=count;day++) {
+                        const iso = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+                        const classes = [iso===toISO(input.value)?'selected':'', iso===today()?'today':''].filter(Boolean).join(' ');
+                        cells += `<button type="button" class="${classes}" data-date="${iso}">${day}</button>`;
+                    }
+                    pop.innerHTML = `<div class="calendar-head"><button class="calendar-nav" data-move="-1" type="button" aria-label="წინა თვე">‹</button><strong>${monthName}</strong><button class="calendar-nav" data-move="1" type="button" aria-label="შემდეგი თვე">›</button></div><div class="calendar-grid">${cells}</div>`;
+                    pop.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{month+=Number(b.dataset.move);if(month<0){month=11;year--}if(month>11){month=0;year++}draw()});
+                    pop.querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{input.value=showDate(b.dataset.date);input.dispatchEvent(new Event('change',{bubbles:true}));closeCalendar()});
+                };
+                draw();
+                const r=input.getBoundingClientRect();
+                pop.style.left=Math.max(12,Math.min(r.left,window.innerWidth-302))+'px';
+                pop.style.top=Math.min(r.bottom+7,window.innerHeight-340)+'px';
+                setTimeout(()=>document.addEventListener('pointerdown',calendarOutside,{once:true}),0);
+            }
+            function calendarOutside(e) { if(activeCalendar && !activeCalendar.contains(e.target) && !e.target.matches('#readingDate,#fromDate,#toDate')) closeCalendar(); else if(activeCalendar) setTimeout(()=>document.addEventListener('pointerdown',calendarOutside,{once:true}),0); }
+            function closeCalendar(){ if(activeCalendar){activeCalendar.remove();activeCalendar=null;} }
+
             function initDashboard() {
                 $('fromDate').value = showDate(CONTRACT.start);
                 $('toDate').value = showDate(today());
                 $('readingDate').value = showDate(today());
+                attachCalendar($('fromDate'));
+                attachCalendar($('toDate'));
+                attachCalendar($('readingDate'));
                 $('fromDate').onchange = render;
                 $('toDate').onchange = render;
                 $('settingsBtn').onclick = openSettings;
@@ -1630,10 +1711,15 @@
                     return `<tr><td>${showDate(r.date)}</td><td>${fmt(r.meter, 1)}</td><td>${i ? fmt(r.meter - prev, 1) : '0,0'}</td><td>${fmt(r.meter - CONTRACT.initial, 1)}</td></tr>`
                 }
                 ).join('');
-                const chartImage = chart ? chart.toBase64Image() : ''
-                  , wrap = document.createElement('div');
+                const graphCanvas = document.createElement('canvas');
+                graphCanvas.width = 900; graphCanvas.height = 1250;
+                const graphLabels = readings.map(r => showDate(r.date));
+                const graphValues = readings.map(r => r.meter - CONTRACT.initial);
+                const pdfChart = new Chart(graphCanvas, { type:'line', data:{ labels:graphLabels, datasets:[{label:'მოხმარება (kWh)',data:graphValues,borderColor:'#168f91',backgroundColor:'#168f9120',fill:true,tension:.22,pointRadius:3,borderWidth:3}]}, options:{responsive:false,animation:false,indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{position:'bottom'},title:{display:true,text:'მოხმარების ცვლილება',font:{size:22}}},scales:{x:{beginAtZero:true,title:{display:true,text:'kWh'}},y:{ticks:{font:{size:13}}}}}});
+                const chartImage = graphCanvas.toDataURL('image/png');
+                const wrap = document.createElement('div');
                 wrap.style.cssText = 'font-family:Manrope,"Noto Sans Georgian",Arial,sans-serif;color:#172238;background:white;padding:28px;width:100%;';
-                wrap.innerHTML = `<h1 style="color:#514bc4;margin:0 0 8px">Stromverbrauch</h1><p>ანგარიშის თარიღი: ${showDate(today())}</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0"><div style="padding:12px;background:#f1f3fc;border-radius:8px">სულ მოხმარება<br><b>${fmt(used, 1)} kWh</b></div><div style="padding:12px;background:#f1f3fc;border-radius:8px">დღიური საშუალო<br><b>${fmt(daily, 2)} kWh</b></div><div style="padding:12px;background:#f1f3fc;border-radius:8px">წლიური პროგნოზი<br><b>${fmt(projection, 0)} kWh</b></div><div style="padding:12px;background:#f1f3fc;border-radius:8px">მიმდინარე ჩვენება<br><b>${fmt(last.meter, 1)} kWh</b></div><div style="padding:12px;background:#f1f3fc;border-radius:8px">დარჩენილი პაკეტი<br><b>${fmt(Math.max(0, CONTRACT.annual - used), 1)} kWh</b></div><div style="padding:12px;background:#f1f3fc;border-radius:8px">წლიური ლიმიტი<br><b>${fmt(CONTRACT.annual, 0)} kWh</b></div></div><h2>მოხმარების ცვლილების გრაფიკი</h2>${chartImage ? `<img src="${chartImage}" style="width:100%;max-height:300px;object-fit:contain">` : '<p>გრაფიკის მონაცემი არ არის.</p>'}<h2>მრიცხველის ისტორია</h2><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th style="background:#eef2f8">თარიღი</th><th style="background:#eef2f8">მრიცხველის ჩვენება (kWh)</th><th style="background:#eef2f8">პერიოდის მოხმარება (kWh)</th><th style="background:#eef2f8">სულ მოხმარება (kWh)</th></tr></thead><tbody>${rows}</tbody></table>`;
+                wrap.innerHTML = `<h1 style="color:#137f82;margin:0 0 8px">Stromverbrauch</h1><p>ანგარიშის თარიღი: ${showDate(today())}</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0"><div style="padding:12px;background:#f1f3fc;border-radius:8px">სულ მოხმარება<br><b>${fmt(used, 1)} kWh</b></div><div style="padding:12px;background:#f1f3fc;border-radius:8px">დღიური საშუალო<br><b>${fmt(daily, 2)} kWh</b></div><div style="padding:12px;background:#f1f3fc;border-radius:8px">წლიური პროგნოზი<br><b>${fmt(projection, 0)} kWh</b></div><div style="padding:12px;background:#f1f3fc;border-radius:8px">მიმდინარე ჩვენება<br><b>${fmt(last.meter, 1)} kWh</b></div><div style="padding:12px;background:#f1f3fc;border-radius:8px">დარჩენილი პაკეტი<br><b>${fmt(Math.max(0, CONTRACT.annual - used), 1)} kWh</b></div><div style="padding:12px;background:#f1f3fc;border-radius:8px">წლიური ლიმიტი<br><b>${fmt(CONTRACT.annual, 0)} kWh</b></div></div><div style="page-break-before:always;break-before:page;page-break-inside:avoid"><h2>მოხმარების ცვლილების გრაფიკი</h2>${chartImage ? `<img src="${chartImage}" style="display:block;width:100%;height:235mm;object-fit:contain;page-break-after:always">` : '<p>გრაფიკის მონაცემი არ არის.</p>'}</div><h2>მრიცხველის ისტორია</h2><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th style="background:#eef2f8">თარიღი</th><th style="background:#eef2f8">მრიცხველის ჩვენება (kWh)</th><th style="background:#eef2f8">პერიოდის მოხმარება (kWh)</th><th style="background:#eef2f8">სულ მოხმარება (kWh)</th></tr></thead><tbody>${rows}</tbody></table>`;
                 document.body.appendChild(wrap);
                 const btn = $('exportData');
                 btn.disabled = true;
@@ -1656,15 +1742,14 @@
                             format: 'a4',
                             orientation: 'portrait'
                         },
-                        pagebreak: {
-                            mode: ['css', 'legacy']
-                        }
+                        pagebreak: { mode: ['css','legacy'], avoid: ['tr'] }
                     }).from(wrap).save();
                     toast('PDF ანგარიში ჩამოიტვირთა.', 'success')
                 } catch (e) {
                     console.error(e);
                     toast('PDF-ის შექმნა ვერ მოხერხდა.')
                 } finally {
+                    pdfChart.destroy();
                     wrap.remove();
                     btn.disabled = false;
                     btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v3h16v-3"/></svg>'
@@ -1692,7 +1777,7 @@
                             }
                         },
                         color: {
-                            value: '#9b9aff'
+                            value: '#78c8c4'
                         },
                         shape: {
                             type: 'circle'
