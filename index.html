@@ -1184,16 +1184,16 @@
                     <div class="note" id="remainingNote">დარჩა 1 000 kWh</div>
                 </article>
                 <article class="metric">
-                    <div class="label">დღიური საშ.</div>
+                    <div class="label">დღიური საშუალო</div>
                     <div class="value" id="dailyAvg">0 kWh</div>
                     <div class="note" id="dailyRecNote">რეკომენდებული: 2,74 kWh/დღე</div>
                 </article>
                 <article class="metric">
-                    <div class="label">მოხმარების დინამიკა</div>
+                    <div class="label">დინამიკა</div>
                     <div class="value" id="trend">—</div>
                 </article>
                 <article class="metric">
-                    <div class="label">მიმდინარე მაჩვენებელი</div>
+                    <div class="label">მიმდინარე</div>
                     <div class="value" id="currentMeter">6 260 kWh</div>
                 </article>
                 <article class="metric projection" id="projectionCard">
@@ -1243,17 +1243,17 @@
                             <h3>მრიცხველის ახალი ჩანაწერი</h3>
                             <div class="entry-form">
                                 <label>
-                                    მაჩვენებელი (kWh)<input id="newReading" type="number" min="0" step="0.1" placeholder="მაგ. 6352">
+                                    kWh<input id="newReading" type="number" min="0" step="0.1" placeholder="">
                                 </label>
                                 <label>
-                                    თარიღი (დღე.თვე.წელი)<input id="readingDate" type="text" inputmode="numeric" placeholder="09.12.2026">
+                                    თარიღი<input id="readingDate" type="text" inputmode="numeric" placeholder="09.12.2026">
                                 </label>
                                 <button id="addReading">დამატება</button>
                             </div>
                         </div>
                     </div>
                     <div class="panel-head" style="margin-top:22px">
-                        <h3>მრიცხველის ჩანაწერების ისტორია</h3>
+                        <h3>ისტორია</h3>
                         <button class="icon-btn" id="exportData" title="PDF ანგარიშის გადმოწერა" aria-label="PDF ანგარიშის გადმოწერა">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v3h16v-3"/></svg>
                         </button>
@@ -1263,7 +1263,7 @@
                             <thead>
                                 <tr>
                                     <th>თარიღი</th>
-                                    <th>მრიცხველის ჩვენება</th>
+                                    <th>ჩვენება</th>
                                     <th>პერიოდის მოხმარება</th>
                                     <th>სულ მოხმარება</th>
                                     <th>მოქმედება</th>
@@ -1933,7 +1933,7 @@
                                         `<div class="ct-title">${dateLabel}</div>` +
                                         `<div class="ct-row"><span class="ct-label"><span class="ct-dot" style="background:#168f91"></span>ფაქტობრივი</span><span class="ct-val">${fmt(actVal, 1)} kWh</span></div>` +
                                         `<div class="ct-row"><span class="ct-label"><span class="ct-dot" style="background:#4779d5"></span>წლიური ტემპი</span><span class="ct-val">${fmt(tgtVal, 1)} kWh</span></div>` +
-                                        `<div class="ct-row ct-diff"><span class="ct-label">შედარება წინა ჩვენებასთან</span><span class="ct-val">${diffVal > 0 ? '+' : ''}${fmt(diffVal, 1)} kWh</span></div>`;
+                                        `<div class="ct-row ct-diff"><span class="ct-label">შედარება</span><span class="ct-val">${diffVal > 0 ? '+' : ''}${fmt(diffVal, 1)} kWh</span></div>`;
 
                                     tooltipEl.classList.add('visible');
 
@@ -2163,7 +2163,7 @@
 
                 const chartPagesHtml = chartPages.map((pair, pageIdx) =>
                     `<div style="page-break-before:always;break-before:page;page-break-inside:avoid">` +
-                        `<h2 style="font-size:15px;margin:0 0 10px">მოხმარების ცვლილების გრაფიკი${chartPages.length > 1 ? ` (${pageIdx + 1}/${chartPages.length})` : ''}</h2>` +
+                        `<h2 style="font-size:15px;margin:0 0 10px">გრაფიკი${chartPages.length > 1 ? ` (${pageIdx + 1}/${chartPages.length})` : ''}</h2>` +
                         `<div style="display:grid;grid-template-columns:1fr 1fr;gap:5mm;align-items:start">` +
                             pair.map(item =>
                                 `<div style="border:1px solid #e5ebf3;border-radius:8px;padding:4px;background:#fff">` +
@@ -2184,7 +2184,7 @@
                     `</div>` +
                     `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 20px;font-size:12px">` +
                         `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">სულ <br><b style="font-size:14px">${fmt(used, 1)} kWh</b></div>` +
-                        `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">დღიური საშ.<br><b style="font-size:14px">${fmt(daily, 2)} kWh</b></div>` +
+                        `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">დღიური საშუალო<br><b style="font-size:14px">${fmt(daily, 2)} kWh</b></div>` +
                         `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">წლიური პროგნოზი<br><b style="font-size:14px">${fmt(projection, 0)} kWh</b></div>` +
                         `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">მიმდინარე ჩვენება<br><b style="font-size:14px">${fmt(last.meter, 1)} kWh</b></div>` +
                         `<div style="padding:10px 12px;background:#f1f5fb;border-radius:8px">დარჩენილი ლიმიტი<br><b style="font-size:14px">${fmt(Math.max(0, CONTRACT.annual - used), 1)} kWh</b></div>` +
@@ -2194,7 +2194,7 @@
                     `<table style="width:100%;border-collapse:collapse;font-size:11px;text-align:left">` +
                         `<thead><tr>` +
                             `<th style="background:#eef2f8;padding:8px 9px">თარიღი</th>` +
-                            `<th style="background:#eef2f8;padding:8px 9px">მრიცხველის ჩვენება (kWh)</th>` +
+                            `<th style="background:#eef2f8;padding:8px 9px">ჩვენება (kWh)</th>` +
                             `<th style="background:#eef2f8;padding:8px 9px">პერიოდის მოხმარება (kWh)</th>` +
                             `<th style="background:#eef2f8;padding:8px 9px">სულ მოხმარება (kWh)</th>` +
                         `</tr></thead>` +
