@@ -330,7 +330,7 @@
                 }
             }
 
-            /* True vertical odometer / lototron per-digit rolling */
+            /* Vertical odometer / lototron per-digit rolling */
             .odo-wrap {
                 display: inline-flex;
                 align-items: baseline;
@@ -1297,7 +1297,7 @@
                 measurementId: "G-N0DNTNTMY1"
             };
             const CONTRACT = {
-                start: '2026-11-03',
+                start: '2026-10-08',
                 supplyStart: '2026-11-03',
                 initial: 6260,
                 annual: 1000,
@@ -1312,7 +1312,8 @@
                 maximumFractionDigits: d
             });
             const dateObj = s => new Date(s + 'T12:00:00');
-            const daysBetween = (a, b) => Math.max(1, Math.round((dateObj(b) - dateObj(a)) / 86400000) + 1);
+            const elapsedDays = (a, b) => Math.max(0, Math.round((dateObj(b) - dateObj(a)) / 86400000));
+            const daysBetween = (a, b) => Math.max(1, elapsedDays(a, b));
             const today = () => {
                 const d = new Date();
                 return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
@@ -1328,17 +1329,15 @@
                 return `${d}.${m}.${y}`
             };
 
-            // Determine baseline meter reading for 03.11.2026
             function getBaseline() {
                 const exact = readings.find(r => r.date === CONTRACT.start);
                 if (exact) return { date: CONTRACT.start, meter: exact.meter };
                 const before = readings.filter(r => r.date < CONTRACT.start).at(-1);
                 if (before) return { date: CONTRACT.start, meter: before.meter };
-                const first = readings[0];
-                return { date: CONTRACT.start, meter: first ? first.meter : CONTRACT.initial };
+                return { date: CONTRACT.start, meter: CONTRACT.initial };
             }
 
-            // Lototron / odometer vertical per-digit rolling animation (digits tumble downward individually)
+            // Lototron / odometer vertical per-digit rolling animation
             const ODO_REEL = '<span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>'.repeat(2);
             function rolling(id, value, force = false) {
                 const el = $(id);
@@ -1355,7 +1354,6 @@
                 for (const ch of str) {
                     if (ch >= '0' && ch <= '9') {
                         const targetDigit = Number(ch);
-                        // Start higher index (10..19) and roll downward toward targetDigit (0..9)
                         const startIdx = 10 + ((targetDigit + 4 + digitIdx * 3) % 10);
                         const box = document.createElement('span');
                         box.className = 'odo-digit';
@@ -1746,6 +1744,34 @@
                 }
             }
 
+            // Silky-smooth 60fps continuous left-to-right clip reveal on initial chart draw
+            const smoothRevealPlugin = {
+                id: 'smoothReveal',
+                beforeInit(c) {
+                    c._revealProgress = 0;
+                    c._revealed = false;
+                    c._isClipped = false;
+                },
+                beforeDatasetsDraw(c) {
+                    if (c._revealed) return;
+                    const p = c._revealProgress ?? 0;
+                    if (p >= 1) return;
+                    const { left, top, right, bottom } = c.chartArea;
+                    const ctx = c.ctx;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(left - 14, top - 16, Math.max(0, (right - left + 28) * p), (bottom - top) + 32);
+                    ctx.clip();
+                    c._isClipped = true;
+                },
+                afterDatasetsDraw(c) {
+                    if (c._isClipped) {
+                        c.ctx.restore();
+                        c._isClipped = false;
+                    }
+                }
+            };
+
             // Subtle vertical crosshair line when hovering on the chart
             const hoverLinePlugin = {
                 id: 'hoverLine',
@@ -1770,8 +1796,8 @@
             function render(forceRoll = false) {
                 if (!readings.length) return;
                 const baseline = getBaseline();
-                const contractReadings = readings.filter(r => r.date >= CONTRACT.start);
-                const last = contractReadings.at(-1) || readings.at(-1);
+                const activeReadings = readings.filter(r => r.date >= CONTRACT.start);
+                const last = activeReadings.at(-1) || readings.at(-1);
                 const used = Math.max(0, last.meter - baseline.meter);
                 const elapsed = last.date >= CONTRACT.start ? daysBetween(CONTRACT.start, last.date) : 1;
                 const daily = used / elapsed;
@@ -1796,7 +1822,7 @@
 
                 let labels = filtered.map(r => showDate(r.date));
                 let actual = filtered.map(r => Math.max(0, r.meter - baseline.meter));
-                let target = filtered.map(r => r.date < CONTRACT.start ? 0 : Math.max(0, daysBetween(CONTRACT.start, r.date) - 1) * pace);
+                let target = filtered.map(r => r.date <= CONTRACT.start ? 0 : elapsedDays(CONTRACT.start, r.date) * pace);
 
                 // Difference compared to the previous chronological reading
                 let deltas = filtered.map(r => {
@@ -1815,15 +1841,6 @@
                 tooltipEl.classList.remove('visible');
 
                 if (chart) chart.destroy();
-
-                // Progressive left-to-right drawing animation
-                const totalDuration = 950;
-                const delayBetweenPoints = filtered.length > 1 ? Math.min(240, totalDuration / filtered.length) : 550;
-                const previousY = ctx => {
-                    if (ctx.index === 0) return ctx.chart.scales.y.getPixelForValue(0);
-                    const prev = ctx.chart.getDatasetMeta(ctx.datasetIndex)?.data?.[ctx.index - 1];
-                    return prev ? prev.getProps(['y'], true).y : ctx.chart.scales.y.getPixelForValue(0);
-                };
 
                 chart = new Chart($('usageChart'), {
                     type: 'line',
@@ -1848,7 +1865,7 @@
                             borderColor: '#4779d5',
                             backgroundColor: 'transparent',
                             borderDash: [6, 5],
-                            tension: .25,
+                            tension: 0,
                             borderWidth: 2,
                             pointRadius: 2.5,
                             pointHoverRadius: 5,
@@ -1857,7 +1874,7 @@
                             pointHoverBorderWidth: 2
                         }]
                     },
-                    plugins: [hoverLinePlugin],
+                    plugins: [smoothRevealPlugin, hoverLinePlugin],
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
@@ -1865,28 +1882,25 @@
                             mode: 'index',
                             intersect: false
                         },
-                        animations: {
-                            x: {
-                                type: 'number',
-                                easing: 'linear',
-                                duration: delayBetweenPoints,
-                                from: NaN,
-                                delay(ctx) {
-                                    if (ctx.type !== 'data' || ctx.xStarted) return 0;
-                                    ctx.xStarted = true;
-                                    return ctx.index * delayBetweenPoints;
-                                }
+                        animation: {
+                            duration: 900,
+                            easing: 'easeOutCubic',
+                            onProgress(anim) {
+                                const c = anim.chart;
+                                if (c._revealed) return;
+                                const t = anim.numSteps > 0 ? Math.min(1, anim.currentStep / anim.numSteps) : 1;
+                                c._revealProgress = 1 - Math.pow(1 - t, 3);
                             },
+                            onComplete(anim) {
+                                anim.chart._revealProgress = 1;
+                                anim.chart._revealed = true;
+                            }
+                        },
+                        animations: {
+                            x: false,
                             y: {
-                                type: 'number',
-                                easing: 'easeOutCubic',
-                                duration: delayBetweenPoints,
-                                from: previousY,
-                                delay(ctx) {
-                                    if (ctx.type !== 'data' || ctx.yStarted) return 0;
-                                    ctx.yStarted = true;
-                                    return ctx.index * delayBetweenPoints;
-                                }
+                                duration: 750,
+                                easing: 'easeOutQuart'
                             }
                         },
                         plugins: {
@@ -1975,8 +1989,8 @@
                     return
                 }
                 const baseline = getBaseline();
-                const contractReadings = readings.filter(r => r.date >= CONTRACT.start);
-                const pdfReadings = contractReadings.length ? contractReadings : readings;
+                const activeReadings = readings.filter(r => r.date >= CONTRACT.start);
+                const pdfReadings = activeReadings.length ? activeReadings : readings;
                 const last = pdfReadings.at(-1) || {
                     date: CONTRACT.start,
                     meter: CONTRACT.initial
@@ -1995,13 +2009,26 @@
                     return `<tr><td style="padding:7px 9px;border-bottom:1px solid #e5ebf3">${showDate(r.date)}</td><td style="padding:7px 9px;border-bottom:1px solid #e5ebf3">${fmt(r.meter, 1)}</td><td style="padding:7px 9px;border-bottom:1px solid #e5ebf3">${fmt(period, 1)}</td><td style="padding:7px 9px;border-bottom:1px solid #e5ebf3">${fmt(total, 1)}</td></tr>`;
                 }).join('');
 
-                // Ultra-high-res chart rendered wide, then rotated 90° clockwise for crisp vertical display on A4
-                const graphCanvas = document.createElement('canvas');
-                graphCanvas.width = 2400;
-                graphCanvas.height = 1560;
-                const graphLabels = pdfReadings.map(r => showDate(r.date));
-                const graphValues = pdfReadings.map(r => Math.max(0, r.meter - baseline.meter));
-                const graphTarget = pdfReadings.map(r => r.date < CONTRACT.start ? 0 : Math.max(0, daysBetween(CONTRACT.start, r.date) - 1) * pace);
+                // Split into half-page vertical strips (max 18 readings per vertical half-page; overflows seamlessly onto second half)
+                const MAX_PER_STRIP = 18;
+                const strips = [];
+                if (pdfReadings.length <= MAX_PER_STRIP) {
+                    strips.push(pdfReadings);
+                } else {
+                    let idx = 0;
+                    while (idx < pdfReadings.length) {
+                        const end = Math.min(pdfReadings.length, idx + MAX_PER_STRIP);
+                        strips.push(pdfReadings.slice(idx, end));
+                        if (end >= pdfReadings.length) break;
+                        idx = end - 1;
+                    }
+                }
+
+                // Shared Y-axis ceiling so continuation strips keep identical visual scale
+                const allActual = pdfReadings.map(r => Math.max(0, r.meter - baseline.meter));
+                const allTarget = pdfReadings.map(r => r.date <= CONTRACT.start ? 0 : elapsedDays(CONTRACT.start, r.date) * pace);
+                const rawMax = Math.max(10, ...allActual, ...allTarget);
+                const yMax = Math.ceil((rawMax * 1.08) / 10) * 10;
 
                 const whiteBgPlugin = {
                     id: 'whiteBg',
@@ -2014,100 +2041,140 @@
                     }
                 };
 
-                const pdfChart = new Chart(graphCanvas, {
-                    type: 'line',
-                    data: {
-                        labels: graphLabels,
-                        datasets: [{
-                            label: 'ფაქტობრივი მოხმარება',
-                            data: graphValues,
-                            borderColor: '#168f91',
-                            backgroundColor: '#168f911c',
-                            fill: true,
-                            tension: .28,
-                            borderWidth: 6,
-                            pointRadius: 8,
-                            pointBackgroundColor: '#168f91',
-                            pointBorderColor: '#ffffff',
-                            pointBorderWidth: 2.5
-                        }, {
-                            label: 'წლიური პაკეტის ტემპი',
-                            data: graphTarget,
-                            borderColor: '#4779d5',
-                            backgroundColor: 'transparent',
-                            borderDash: [16, 12],
-                            tension: .25,
-                            borderWidth: 5,
-                            pointRadius: 5,
-                            pointBackgroundColor: '#4779d5'
-                        }]
-                    },
-                    plugins: [whiteBgPlugin],
-                    options: {
-                        responsive: false,
-                        animation: false,
-                        devicePixelRatio: 1,
-                        maintainAspectRatio: false,
-                        layout: {
-                            padding: { top: 24, right: 32, bottom: 20, left: 20 }
+                const pdfCharts = [];
+                const stripImages = [];
+
+                for (const stripData of strips) {
+                    const graphCanvas = document.createElement('canvas');
+                    // 2400 x 900 matches a crisp rotated half-A4 vertical strip (~94mm x 250mm)
+                    graphCanvas.width = 2400;
+                    graphCanvas.height = 900;
+
+                    const graphLabels = stripData.map(r => showDate(r.date));
+                    const graphValues = stripData.map(r => Math.max(0, r.meter - baseline.meter));
+                    const graphTarget = stripData.map(r => r.date <= CONTRACT.start ? 0 : elapsedDays(CONTRACT.start, r.date) * pace);
+
+                    const c = new Chart(graphCanvas, {
+                        type: 'line',
+                        data: {
+                            labels: graphLabels,
+                            datasets: [{
+                                label: 'ფაქტობრივი მოხმარება',
+                                data: graphValues,
+                                borderColor: '#168f91',
+                                backgroundColor: '#168f911c',
+                                fill: true,
+                                tension: .26,
+                                borderWidth: 5,
+                                pointRadius: 7,
+                                pointBackgroundColor: '#168f91',
+                                pointBorderColor: '#ffffff',
+                                pointBorderWidth: 2
+                            }, {
+                                label: 'წლიური პაკეტის ტემპი',
+                                data: graphTarget,
+                                borderColor: '#4779d5',
+                                backgroundColor: 'transparent',
+                                borderDash: [14, 10],
+                                tension: 0,
+                                borderWidth: 4.5,
+                                pointRadius: 4.5,
+                                pointBackgroundColor: '#4779d5'
+                            }]
                         },
-                        plugins: {
-                            legend: {
-                                position: 'top',
-                                labels: {
-                                    color: '#33465d',
-                                    usePointStyle: true,
-                                    boxWidth: 16,
-                                    padding: 28,
-                                    font: { family: 'Manrope, "Noto Sans Georgian", Arial, sans-serif', size: 28, weight: '600' }
+                        plugins: [whiteBgPlugin],
+                        options: {
+                            responsive: false,
+                            animation: false,
+                            devicePixelRatio: 1,
+                            maintainAspectRatio: false,
+                            layout: {
+                                padding: { top: 18, right: 26, bottom: 16, left: 16 }
+                            },
+                            plugins: {
+                                legend: {
+                                    position: 'top',
+                                    labels: {
+                                        color: '#33465d',
+                                        usePointStyle: true,
+                                        boxWidth: 14,
+                                        padding: 22,
+                                        font: { family: 'Manrope, "Noto Sans Georgian", Arial, sans-serif', size: 24, weight: '600' }
+                                    }
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    ticks: {
+                                        color: '#475569',
+                                        maxRotation: 30,
+                                        minRotation: 0,
+                                        autoSkip: false,
+                                        padding: 10,
+                                        font: { family: 'Manrope, "Noto Sans Georgian", Arial, sans-serif', size: 22 }
+                                    },
+                                    grid: { color: '#e2e8f0', lineWidth: 1.5 }
+                                },
+                                y: {
+                                    beginAtZero: true,
+                                    max: yMax,
+                                    title: {
+                                        display: true,
+                                        text: 'kWh',
+                                        color: '#475569',
+                                        font: { family: 'Manrope, "Noto Sans Georgian", Arial, sans-serif', size: 23, weight: '600' }
+                                    },
+                                    ticks: {
+                                        color: '#475569',
+                                        padding: 10,
+                                        font: { family: 'Manrope, "Noto Sans Georgian", Arial, sans-serif', size: 22 }
+                                    },
+                                    grid: { color: '#e2e8f0', lineWidth: 1.5 }
                                 }
                             }
-                        },
-                        scales: {
-                            x: {
-                                ticks: {
-                                    color: '#475569',
-                                    maxRotation: 35,
-                                    minRotation: 0,
-                                    autoSkip: false,
-                                    padding: 12,
-                                    font: { family: 'Manrope, "Noto Sans Georgian", Arial, sans-serif', size: 24 }
-                                },
-                                grid: { color: '#e2e8f0', lineWidth: 1.5 }
-                            },
-                            y: {
-                                beginAtZero: true,
-                                title: {
-                                    display: true,
-                                    text: 'kWh',
-                                    color: '#475569',
-                                    font: { family: 'Manrope, "Noto Sans Georgian", Arial, sans-serif', size: 26, weight: '600' }
-                                },
-                                ticks: {
-                                    color: '#475569',
-                                    padding: 12,
-                                    font: { family: 'Manrope, "Noto Sans Georgian", Arial, sans-serif', size: 24 }
-                                },
-                                grid: { color: '#e2e8f0', lineWidth: 1.5 }
-                            }
                         }
-                    }
-                });
+                    });
+                    pdfCharts.push(c);
 
-                // Rotate 90° clockwise onto a crisp portrait canvas
-                const rotCanvas = document.createElement('canvas');
-                rotCanvas.width = graphCanvas.height;
-                rotCanvas.height = graphCanvas.width;
-                const rctx = rotCanvas.getContext('2d');
-                rctx.imageSmoothingEnabled = true;
-                rctx.imageSmoothingQuality = 'high';
-                rctx.fillStyle = '#ffffff';
-                rctx.fillRect(0, 0, rotCanvas.width, rotCanvas.height);
-                rctx.translate(rotCanvas.width, 0);
-                rctx.rotate(Math.PI / 2);
-                rctx.drawImage(graphCanvas, 0, 0, graphCanvas.width, graphCanvas.height);
+                    // Rotate 90° clockwise onto a crisp portrait half-page canvas
+                    const rotCanvas = document.createElement('canvas');
+                    rotCanvas.width = graphCanvas.height;
+                    rotCanvas.height = graphCanvas.width;
+                    const rctx = rotCanvas.getContext('2d');
+                    rctx.imageSmoothingEnabled = true;
+                    rctx.imageSmoothingQuality = 'high';
+                    rctx.fillStyle = '#ffffff';
+                    rctx.fillRect(0, 0, rotCanvas.width, rotCanvas.height);
+                    rctx.translate(rotCanvas.width, 0);
+                    rctx.rotate(Math.PI / 2);
+                    rctx.drawImage(graphCanvas, 0, 0, graphCanvas.width, graphCanvas.height);
 
-                const chartImage = rotCanvas.toDataURL('image/png');
+                    stripImages.push({
+                        src: rotCanvas.toDataURL('image/png'),
+                        rangeLabel: `${showDate(stripData[0].date)} — ${showDate(stripData.at(-1).date)}`
+                    });
+                }
+
+                // Group strips into pairs (first half + second half of each chart page)
+                const chartPages = [];
+                for (let i = 0; i < stripImages.length; i += 2) {
+                    chartPages.push(stripImages.slice(i, i + 2));
+                }
+
+                const chartPagesHtml = chartPages.map((pair, pageIdx) =>
+                    `<div style="page-break-before:always;break-before:page;page-break-inside:avoid">` +
+                        `<h2 style="font-size:15px;margin:0 0 10px">მოხმარების ცვლილების გრაფიკი${chartPages.length > 1 ? ` (${pageIdx + 1}/${chartPages.length})` : ''}</h2>` +
+                        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:5mm;align-items:start">` +
+                            pair.map(item =>
+                                `<div style="border:1px solid #e5ebf3;border-radius:8px;padding:4px;background:#fff">` +
+                                    (stripImages.length > 1 ? `<div style="font-size:10px;color:#738099;text-align:center;margin-bottom:3px;font-weight:600">${item.rangeLabel}</div>` : '') +
+                                    `<img src="${item.src}" style="display:block;width:100%;height:auto;max-height:245mm;object-fit:contain">` +
+                                `</div>`
+                            ).join('') +
+                        `</div>` +
+                    `</div>`
+                ).join('');
+
                 const wrap = document.createElement('div');
                 wrap.style.cssText = 'font-family:Manrope,"Noto Sans Georgian",Arial,sans-serif;color:#172238;background:white;padding:18px 20px;width:100%;';
                 wrap.innerHTML =
@@ -2133,10 +2200,7 @@
                         `</tr></thead>` +
                         `<tbody>${rows}</tbody>` +
                     `</table>` +
-                    `<div style="page-break-before:always;break-before:page;page-break-inside:avoid">` +
-                        `<h2 style="font-size:15px;margin:0 0 10px">მოხმარების ცვლილების გრაფიკი</h2>` +
-                        `<img src="${chartImage}" style="display:block;width:100%;height:auto;max-height:252mm;object-fit:contain;border:1px solid #e5ebf3;border-radius:8px;padding:4px">` +
-                    `</div>`;
+                    chartPagesHtml;
 
                 document.body.appendChild(wrap);
                 const btn = $('exportData');
@@ -2167,7 +2231,7 @@
                     console.error(e);
                     toast('PDF-ის შექმნა ვერ მოხერხდა.')
                 } finally {
-                    pdfChart.destroy();
+                    pdfCharts.forEach(c => c.destroy());
                     wrap.remove();
                     btn.disabled = false;
                     btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v3h16v-3"/></svg>'
