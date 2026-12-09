@@ -7,8 +7,9 @@
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-        <title>EINS | Strom Monitor</title>
+        <title>Stromverbrauch</title>
         <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
         <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
         <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
@@ -619,6 +620,34 @@
                 }
             }
 
+            #app {
+                position: relative
+            }
+
+            #appLoader {
+                display: none;
+                position: fixed;
+                inset: 0;
+                z-index: 15;
+                background: #eef2f8cc;
+                backdrop-filter: blur(2px);
+                align-items: center;
+                justify-content: center
+            }
+
+            #appLoader.show {
+                display: flex
+            }
+
+            #appLoader span {
+                width: 46px;
+                height: 46px;
+                border: 4px solid #d9def3;
+                border-top-color: #5b55d9;
+                border-radius: 50%;
+                animation: spin .75s linear infinite
+            }
+
             .loading {
                 display: inline-block;
                 width: 17px;
@@ -721,6 +750,248 @@
                     bottom: 12px
                 }
             }
+
+            /* UI refinements */
+            .brand {
+                position: absolute;
+                top: 18px;
+                left: 18px;
+                margin: 0;
+                gap: 10px
+            }
+
+            .brand-mark {
+                width: 34px;
+                height: 34px
+            }
+
+            .brand h1 {
+                font-size: 19px;
+                font-weight: 800;
+                letter-spacing: .1px
+            }
+
+            .login-card {
+                padding: 76px 36px 34px
+            }
+
+            .login-card>h2 {
+                margin-top: 0
+            }
+
+            .top-brand {
+                cursor: pointer;
+                user-select: none
+            }
+
+            .top-brand h1 {
+                color: #172238
+            }
+
+            .top-brand .brand-mark {
+                width: 34px;
+                height: 34px
+            }
+
+            .icon-btn {
+                width: 42px;
+                height: 42px;
+                display: inline-grid;
+                place-items: center;
+                padding: 0;
+                border: 1px solid var(--line);
+                border-radius: 11px;
+                background: #fff;
+                color: #465b78;
+                transition: .2s
+            }
+
+            .icon-btn:hover {
+                background: #eef2ff;
+                border-color: #aaa8ef;
+                color: #514bc4
+            }
+
+            .icon-btn svg {
+                width: 20px;
+                height: 20px;
+                display: block;
+                overflow: visible
+            }
+
+            .icon-btn:focus-visible {
+                outline: 3px solid #625ce055;
+                outline-offset: 2px
+            }
+
+            .heading p,.footer {
+                display: none!important
+            }
+
+            .heading {
+                margin-bottom: 17px
+            }
+
+            .heading h2 {
+                font-size: 22px
+            }
+
+            .toast-area {
+                top: 18px;
+                right: 18px;
+                bottom: auto;
+                align-items: flex-end
+            }
+
+            .toast {
+                animation: toastRise .48s cubic-bezier(.2,.8,.2,1) both;
+                border-radius: 12px
+            }
+
+            .toast.error-toast {
+                border-left: 4px solid var(--red)
+            }
+
+            .toast.success-toast {
+                border-left: 4px solid var(--green)
+            }
+
+            @keyframes toastRise {
+                from {
+                    transform: translateY(38px);
+                    opacity: 0
+                }
+
+                to {
+                    transform: translateY(0);
+                    opacity: 1
+                }
+            }
+
+            @keyframes toastOut {
+                to {
+                    transform: translateY(-24px);
+                    opacity: 0
+                }
+            }
+
+            .setting-card:first-child {
+                padding: 22px;
+                background: #f0f3ff;
+                border: 1px solid #cbd2ff;
+                min-height: 190px
+            }
+
+            .setting-card:first-child h3 {
+                font-size: 16px;
+                margin-bottom: 18px
+            }
+
+            .entry-form {
+                gap: 14px
+            }
+
+            .entry-form input {
+                padding: 14px 15px;
+                min-height: 48px;
+                border-color: #c5ccf0;
+                background: #fff
+            }
+
+            .entry-form button {
+                min-height: 48px;
+                background: linear-gradient(110deg,#5b55d9,#2876c7)
+            }
+
+            .history-action {
+                display: inline-grid;
+                place-items: center;
+                width: 34px;
+                height: 34px;
+                border-radius: 9px;
+                border: 1px solid var(--line);
+                background: #fff;
+                color: #526783;
+                margin-right: 5px
+            }
+
+            .history-action svg {
+                width: 17px;
+                height: 17px
+            }
+
+            .history-action.danger {
+                color: #c53d53;
+                border-color: #f0cbd1;
+                background: #fff8f9
+            }
+
+            #exportData {
+                width: 46px;
+                height: 46px
+            }
+
+            .modal-head .close {
+                width: 42px;
+                height: 42px;
+                display: grid;
+                place-items: center;
+                font-size: 0
+            }
+
+            .modal-head .close svg {
+                width: 20px;
+                height: 20px
+            }
+
+            @media(max-width: 650px) {
+                .brand {
+                    top:14px;
+                    left: 14px
+                }
+
+                .login-card {
+                    padding: 70px 22px 26px
+                }
+
+                .toast-area {
+                    top: 12px;
+                    right: 12px;
+                    left: 12px;
+                    align-items: stretch
+                }
+
+                .toast {
+                    min-width: 0
+                }
+
+                .top-brand {
+                    margin-left: 0
+                }
+            }
+
+            /* Full-width dashboard: exactly 1 cm gutter on every screen */
+            #app {
+                width: 100%;
+                max-width: none;
+                margin: 0;
+                padding-left: 1cm;
+                padding-right: 1cm;
+            }
+            #app > .grid,
+            #app > .panel,
+            #app > .two-col,
+            #app > .heading,
+            #app > .topbar {
+                width: 100%;
+                max-width: none;
+            }
+            .grid, .panel, .table-wrap, .chart-wrap {
+                min-width: 0;
+                max-width: none;
+                width: 100%;
+            }
+            .table-wrap table { width: 100%; }
         </style>
     </head>
     <body>
@@ -728,13 +999,12 @@
             <div id="particles-js"></div>
             <div class="login-card">
                 <div class="brand">
-                    <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                        <rect x="5" y="5" width="54" height="54" rx="16" stroke="#625ce0" stroke-width="3"/>
-                        <path d="M37 9 19 35h12l-4 20 19-29H33l4-17Z" fill="#625ce0"/>
-                        <path d="M11 45h10M43 49h10" stroke="#2876c7" stroke-width="3" stroke-linecap="round"/>
+                    <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                        <path d="M27 3 10 26h11l-2 19 19-27H26l1-15Z" stroke="#625ce0" stroke-width="2.8" stroke-linejoin="round"/>
+                        <path d="M5 8h9M34 40h9" stroke="#2876c7" stroke-width="2.5" stroke-linecap="round"/>
                     </svg>
                     <div>
-                        <h1>Strom Monitor</h1>
+                        <h1>Stromverbrauch</h1>
                     </div>
                 </div>
                 <h2>ავტორიზაცია</h2>
@@ -750,26 +1020,37 @@
             </div>
         </section>
         <main id="app">
+            <div id="appLoader" class="show">
+                <span aria-label="იტვირთება"></span>
+            </div>
             <header class="topbar">
-                <div class="top-brand">
-                    <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                        <rect x="5" y="5" width="54" height="54" rx="16" stroke="#625ce0" stroke-width="3"/>
-                        <path d="M37 9 19 35h12l-4 20 19-29H33l4-17Z" fill="#625ce0"/>
-                        <path d="M11 45h10M43 49h10" stroke="#2876c7" stroke-width="3" stroke-linecap="round"/>
+                <div class="top-brand" id="topBrand" title="განახლება">
+                    <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                        <path d="M27 3 10 26h11l-2 19 19-27H26l1-15Z" stroke="#625ce0" stroke-width="2.8" stroke-linejoin="round"/>
+                        <path d="M5 8h9M34 40h9" stroke="#2876c7" stroke-width="2.5" stroke-linecap="round"/>
                     </svg>
                     <div>
-                        <h1>Strom Monitor</h1>
+                        <h1>Stromverbrauch</h1>
                     </div>
                 </div>
                 <div class="top-actions">
-                    <button class="ghost" id="settingsBtn">პარამეტრები</button>
-                    <button class="ghost" id="logoutBtn">გასვლა</button>
+                    <button class="icon-btn" id="settingsBtn" title="პარამეტრები" aria-label="პარამეტრები">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="3"/>
+                            <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.9Z"/>
+                        </svg>
+                    </button>
+                    <button class="icon-btn" id="logoutBtn" title="გასვლა" aria-label="გასვლა">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10 17l5-5-5-5M15 12H3"/>
+                            <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>
+                        </svg>
+                    </button>
                 </div>
             </header>
             <section class="heading">
                 <div>
                     <h2>მოხმარების მიმოხილვა</h2>
-                    <p>მრიცხველის მონაცემები და მოხმარების დინამიკა</p>
                 </div>
             </section>
             <section class="grid">
@@ -824,8 +1105,17 @@
             <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
                 <div class="modal">
                     <div class="modal-head">
-                        <h2 id="settingsTitle">პარამეტრები</h2>
-                        <button class="close" id="closeSettings">დახურვა</button>
+                        <h2 id="settingsTitle">
+                            <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="3"/>
+                                <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.9Z"/>
+                            </svg>
+                        </h2>
+                        <button class="close" id="closeSettings" aria-label="დახურვა">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="m6 6 12 12M18 6 6 18"/>
+                            </svg>
+                        </button>
                     </div>
                     <div class="settings-grid">
                         <div class="setting-card">
@@ -842,15 +1132,14 @@
                             <p>არსებული მონაცემების შეცვლა შესაძლებელია პირდაპირ ისტორიის ცხრილში.</p>
                         </div>
                         <div class="setting-card">
-                            <h3>
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:middle">
-                                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>
-                                    <path d="M8 7h8M8 11h8"/>
-                                </svg>
-                                დამატებითი პარამეტრები
-                            </h3>
+                            <h3>მონაცემების გადმოწერა</h3>
                             <p>მონაცემების სრული ანგარიშის გადმოწერა: ისტორიის ცხრილი, მოხმარების გრაფიკი და ყველა გამოთვლილი მაჩვენებელი.</p>
-                            <button class="ghost" id="exportData">მონაცემების გადმოწერა</button>
+                            <button class="icon-btn" id="exportData" title="PDF ანგარიშის გადმოწერა" aria-label="PDF ანგარიშის გადმოწერა">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 3v12m0 0 4-4m-4 4-4-4"/>
+                                    <path d="M4 17v3h16v-3"/>
+                                </svg>
+                            </button>
                         </div>
                     </div>
                     <div class="panel-head" style="margin-top:22px">
@@ -874,7 +1163,6 @@
                 </div>
             </div>
             <div class="toast-area" id="toastArea" aria-live="polite"></div>
-            <div class="footer">ენერგიევერბრაუხ · მონაცემები სინქრონდება Firebase-თან</div>
         </main>
         <script>
 
@@ -968,6 +1256,32 @@
                 initDashboard();
                 connectReadings();
             }
+            function refreshDashboard() {
+                if (!loggedIn)
+                    return;
+                const b = $('topBrand');
+                b.style.opacity = '.55';
+                if (readingsRef) {
+                    readingsRef.once('value').then(s => {
+                        const d = s.val();
+                        if (d) {
+                            readings = Array.isArray(d) ? d : Object.values(d);
+                            readings = readings.filter(r => r && r.date && Number.isFinite(Number(r.meter))).map(r => ({
+                                date: String(r.date),
+                                meter: Number(r.meter)
+                            })).sort( (a, b) => a.date.localeCompare(b.date));
+                            render();
+                            if ($('settingsModal').classList.contains('open'))
+                                renderHistory();
+                        }
+                        toast('მონაცემები განახლდა.', 'success')
+                    }
+                    ).catch( () => toast('განახლება ვერ მოხერხდა.')).finally( () => b.style.opacity = '1')
+                } else {
+                    render();
+                    b.style.opacity = '1'
+                }
+            }
             function login() {
                 const btn = $('loginBtn')
                   , username = $('username').value.trim()
@@ -975,6 +1289,7 @@
                 if (username !== 'alex' || password !== '2911') {
                     $('loginError').textContent = 'მომხმარებელი ან პაროლი არასწორია.';
                     $('password').setAttribute('aria-invalid', 'true');
+                    toast('მომხმარებელი ან პაროლი არასწორია.');
                     return
                 }
                 $('loginError').textContent = '';
@@ -1008,6 +1323,7 @@
                 loggedIn = false;
                 readings = [];
                 $('app').style.display = 'none';
+                $('appLoader').classList.remove('show');
                 $('login').style.display = 'grid';
                 $('password').value = '';
                 $('username').value = '';
@@ -1021,6 +1337,7 @@
                 $('fromDate').onchange = render;
                 $('toDate').onchange = render;
                 $('settingsBtn').onclick = openSettings;
+                $('topBrand').onclick = refreshDashboard;
                 $('closeSettings').onclick = closeSettings;
                 $('exportData').onclick = exportData;
                 $('settingsModal').onclick = e => {
@@ -1036,6 +1353,7 @@
                 readingsRef = db.ref('electricity_monitor/readings');
                 readingsRef.on('value', async snapshot => {
                     const data = snapshot.val();
+                    $('appLoader').classList.remove('show');
                     if (!data) {
                         readings = [{
                             date: CONTRACT.start,
@@ -1061,7 +1379,11 @@
                     if ($('settingsModal').classList.contains('open'))
                         renderHistory();
                 }
-                , error => toast('მონაცემების წაკითხვა ვერ მოხერხდა: ' + error.message));
+                , error => {
+                    $('appLoader').classList.remove('show');
+                    toast('მონაცემების წაკითხვა ვერ მოხერხდა: ' + error.message)
+                }
+                );
             }
             function openSettings() {
                 $('settingsModal').classList.add('open');
@@ -1134,7 +1456,7 @@
                   , row = $('historyBody').querySelector(`tr[data-index="${i}"]`);
                 if (!row)
                     return;
-                row.innerHTML = `<td><input class="param-input" id="editDate${i}" value="${showDate(r.date)}" style="width:120px"></td><td><input class="param-input" id="editMeter${i}" type="number" step="0.1" value="${r.meter}" style="width:115px"></td><td colspan="2">ცვლილება აისახება მთელ ისტორიასა და გრაფიკზე</td><td><button class="edit" onclick="saveInline(${i})">შენახვა</button><button class="delete" onclick="renderHistory()">გაუქმება</button></td>`;
+                row.innerHTML = `<td><input class="param-input" id="editDate${i}" value="${showDate(r.date)}" style="width:120px"></td><td><input class="param-input" id="editMeter${i}" type="number" step="0.1" value="${r.meter}" style="width:115px"></td><td colspan="2">ცვლილება აისახება მთელ ისტორიასა და გრაფიკზე</td><td><button class="history-action" title="შენახვა" aria-label="შენახვა" onclick="saveInline(${i})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg></button><button class="history-action danger" title="გაუქმება" aria-label="გაუქმება" onclick="renderHistory()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18"/></svg></button></td>`;
             }
             async function saveInline(i) {
                 const date = toISO($(`editDate${i}`).value)
@@ -1290,7 +1612,11 @@
                 });
             }
 
-            function exportData() {
+            async function exportData() {
+                if (!window.html2pdf) {
+                    toast('PDF ბიბლიოთეკა ვერ ჩაიტვირთა. შეამოწმე ინტერნეტკავშირი.');
+                    return
+                }
                 const last = readings.at(-1) || {
                     date: CONTRACT.start,
                     meter: CONTRACT.initial
@@ -1305,17 +1631,44 @@
                 }
                 ).join('');
                 const chartImage = chart ? chart.toBase64Image() : ''
-                  , html = `<!doctype html><html lang="ka"><meta charset="utf-8"><title>Strom Monitor — სრული ანგარიში</title><style>body{font-family:Arial,sans-serif;margin:32px;color:#172238}h1{color:#39358f}table{border-collapse:collapse;width:100%;margin-top:22px}td,th{border:1px solid #dce3ee;padding:9px;text-align:left}th{background:#eef2f8}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stats div{padding:14px;background:#f2f4fb;border-radius:8px}img{max-width:100%;margin:20px 0}</style><h1>Strom Monitor — სრული ანგარიში</h1><p>ანგარიშის თარიღი: ${showDate(today())}</p><div class="stats"><div>სულ მოხმარება<br><b>${fmt(used, 1)} kWh</b></div><div>დღიური საშუალო<br><b>${fmt(daily, 2)} kWh</b></div><div>წლიური პროგნოზი<br><b>${fmt(projection, 0)} kWh</b></div><div>მიმდინარე ჩვენება<br><b>${fmt(last.meter, 1)} kWh</b></div><div>დარჩენილი პაკეტი<br><b>${fmt(Math.max(0, CONTRACT.annual - used), 1)} kWh</b></div><div>წლიური ლიმიტი<br><b>${fmt(CONTRACT.annual, 0)} kWh</b></div></div><h2>მოხმარების ცვლილების გრაფიკი</h2>${chartImage ? `<img src="${chartImage}">` : '<p>გრაფიკის მონაცემი არ არის.</p>'}<h2>მრიცხველის ისტორია</h2><table><thead><tr><th>თარიღი</th><th>მრიცხველის ჩვენება (kWh)</th><th>პერიოდის მოხმარება (kWh)</th><th>სულ მოხმარება (kWh)</th></tr></thead><tbody>${rows}</tbody></table><p>მონაცემები სინქრონდება Firebase Realtime Database-თან.</p></html>`;
-                const blob = new Blob([html],{
-                    type: 'text/html;charset=utf-8'
-                })
-                  , url = URL.createObjectURL(blob)
-                  , a = document.createElement('a');
-                a.href = url;
-                a.download = 'strom-monitor-report.html';
-                a.click();
-                URL.revokeObjectURL(url);
-                toast('სრული ანგარიში ჩამოიტვირთა.', 'success');
+                  , wrap = document.createElement('div');
+                wrap.style.cssText = 'font-family:Manrope,"Noto Sans Georgian",Arial,sans-serif;color:#172238;background:white;padding:28px;width:100%;';
+                wrap.innerHTML = `<h1 style="color:#514bc4;margin:0 0 8px">Stromverbrauch</h1><p>ანგარიშის თარიღი: ${showDate(today())}</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0"><div style="padding:12px;background:#f1f3fc;border-radius:8px">სულ მოხმარება<br><b>${fmt(used, 1)} kWh</b></div><div style="padding:12px;background:#f1f3fc;border-radius:8px">დღიური საშუალო<br><b>${fmt(daily, 2)} kWh</b></div><div style="padding:12px;background:#f1f3fc;border-radius:8px">წლიური პროგნოზი<br><b>${fmt(projection, 0)} kWh</b></div><div style="padding:12px;background:#f1f3fc;border-radius:8px">მიმდინარე ჩვენება<br><b>${fmt(last.meter, 1)} kWh</b></div><div style="padding:12px;background:#f1f3fc;border-radius:8px">დარჩენილი პაკეტი<br><b>${fmt(Math.max(0, CONTRACT.annual - used), 1)} kWh</b></div><div style="padding:12px;background:#f1f3fc;border-radius:8px">წლიური ლიმიტი<br><b>${fmt(CONTRACT.annual, 0)} kWh</b></div></div><h2>მოხმარების ცვლილების გრაფიკი</h2>${chartImage ? `<img src="${chartImage}" style="width:100%;max-height:300px;object-fit:contain">` : '<p>გრაფიკის მონაცემი არ არის.</p>'}<h2>მრიცხველის ისტორია</h2><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th style="background:#eef2f8">თარიღი</th><th style="background:#eef2f8">მრიცხველის ჩვენება (kWh)</th><th style="background:#eef2f8">პერიოდის მოხმარება (kWh)</th><th style="background:#eef2f8">სულ მოხმარება (kWh)</th></tr></thead><tbody>${rows}</tbody></table>`;
+                document.body.appendChild(wrap);
+                const btn = $('exportData');
+                btn.disabled = true;
+                btn.innerHTML = '<span class="loading"></span>';
+                try {
+                    await html2pdf().set({
+                        margin: 8,
+                        filename: 'Stromverbrauch-Bericht.pdf',
+                        image: {
+                            type: 'jpeg',
+                            quality: .96
+                        },
+                        html2canvas: {
+                            scale: 2,
+                            useCORS: true,
+                            backgroundColor: '#ffffff'
+                        },
+                        jsPDF: {
+                            unit: 'mm',
+                            format: 'a4',
+                            orientation: 'portrait'
+                        },
+                        pagebreak: {
+                            mode: ['css', 'legacy']
+                        }
+                    }).from(wrap).save();
+                    toast('PDF ანგარიში ჩამოიტვირთა.', 'success')
+                } catch (e) {
+                    console.error(e);
+                    toast('PDF-ის შექმნა ვერ მოხერხდა.')
+                } finally {
+                    wrap.remove();
+                    btn.disabled = false;
+                    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v3h16v-3"/></svg>'
+                }
             }
 
             function renderHistory() {
@@ -1323,7 +1676,7 @@
                     const previous = i ? readings[i - 1].meter : CONTRACT.initial
                       , period = i ? r.meter - previous : 0
                       , total = r.meter - CONTRACT.initial;
-                    return `<tr data-index="${i}"><td>${showDate(r.date)}</td><td>${fmt(r.meter, 1)} kWh</td><td>${i ? fmt(period, 1) : '—'} kWh</td><td>${fmt(total, 1)} kWh</td><td><button class="edit" onclick="editReading(${i})">შეცვლა</button>${i ? `<button class="delete" onclick="removeReading(${i})">წაშლა</button>` : 'საწყისი'}</td></tr>`
+                    return `<tr data-index="${i}"><td>${showDate(r.date)}</td><td>${fmt(r.meter, 1)} kWh</td><td>${i ? fmt(period, 1) : '—'} kWh</td><td>${fmt(total, 1)} kWh</td><td><button class="history-action" title="შეცვლა" aria-label="შეცვლა" onclick="editReading(${i})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>${i ? `<button class="history-action danger" title="წაშლა" aria-label="წაშლა" onclick="removeReading(${i})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button>` : '—'}</td></tr>`
                 }
                 ).join('');
                 $('recordCount').textContent = readings.length + ' ჩანაწერი';
