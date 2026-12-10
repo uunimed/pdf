@@ -1831,11 +1831,29 @@
                 let actual = filtered.map(r => Math.max(0, r.meter - baseline.meter));
                 let target = filtered.map(r => r.date <= CONTRACT.start ? 0 : elapsedDays(CONTRACT.start, r.date) * pace);
 
-                // Difference compared to the previous chronological reading
-                let deltas = filtered.map(r => {
-                    const prev = readings.filter(x => x.date < r.date).at(-1);
-                    return prev ? Math.max(0, r.meter - prev.meter) : 0;
-                });
+// Difference and day-adjusted percentage change compared to the previous chronological reading
+let deltas = filtered.map(r => {
+    const prevList = readings.filter(x => x.date < r.date);
+    const prev = prevList.at(-1);
+    if (!prev) return { diff: 0, days: 0, dailyRate: 0, pct: null };
+
+    const diff = Math.max(0, r.meter - prev.meter);
+    const days = daysBetween(prev.date, r.date);
+    const dailyRate = diff / days;
+
+    const prevPrev = prevList.at(-2);
+    let pct = null;
+    if (prevPrev) {
+        const prevDiff = Math.max(0, prev.meter - prevPrev.meter);
+        const prevDays = daysBetween(prevPrev.date, prev.date);
+        const prevDailyRate = prevDiff / prevDays;
+        if (prevDailyRate > 0) {
+            pct = ((dailyRate - prevDailyRate) / prevDailyRate) * 100;
+        }
+    }
+
+    return { diff, days, dailyRate, pct };
+});
 
                 if (!filtered.length) {
                     labels = ['მონაცემი არ არის'];
@@ -1931,16 +1949,27 @@
                                         tooltipEl.classList.remove('visible');
                                         return;
                                     }
-                                    const dateLabel = labels[idx];
+const dateLabel = labels[idx];
                                     const actVal = actual[idx];
                                     const tgtVal = target[idx];
-                                    const diffVal = deltas[idx];
+                                    const deltaInfo = deltas[idx];
+                                    const diffVal = deltaInfo.diff;
+                                    const daysCount = deltaInfo.days;
+                                    const pctVal = deltaInfo.pct;
+
+                                    let pctHtml = '';
+                                    if (pctVal !== null) {
+                                        const pctColor = pctVal > 0.05 ? '#d83d55' : (pctVal < -0.05 ? '#21865b' : '#5b6a82');
+                                        const sign = pctVal > 0 ? '+' : '';
+                                        pctHtml = `<div class="ct-row"><span class="ct-label">ცვლილება (${daysCount} დღე)</span><span class="ct-val" style="color:${pctColor}">${sign}${fmt(pctVal, 1)}%</span></div>`;
+                                    }
 
                                     tooltipEl.innerHTML =
                                         `<div class="ct-title">${dateLabel}</div>` +
                                         `<div class="ct-row"><span class="ct-label"><span class="ct-dot" style="background:#168f91"></span>ფაქტობრივი</span><span class="ct-val">${fmt(actVal, 1)} kWh</span></div>` +
                                         `<div class="ct-row"><span class="ct-label"><span class="ct-dot" style="background:#4779d5"></span>წლიური ტემპი</span><span class="ct-val">${fmt(tgtVal, 1)} kWh</span></div>` +
-                                        `<div class="ct-row ct-diff"><span class="ct-label">შედარება</span><span class="ct-val">${diffVal > 0 ? '+' : ''}${fmt(diffVal, 1)} kWh</span></div>`;
+                                        `<div class="ct-row ct-diff"><span class="ct-label">შედარება</span><span class="ct-val">${diffVal > 0 ? '+' : ''}${fmt(diffVal, 1)} kWh</span></div>` +
+                                        pctHtml;
 
                                     tooltipEl.classList.add('visible');
 
