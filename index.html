@@ -871,28 +871,39 @@
                 }[m]));
             }
 
-            function sanitizeSvg(raw) {
-                const trimmed = (raw || '').trim();
-                if (!trimmed.toLowerCase().includes('<svg')) return null;
-                const clean = trimmed
-                    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
-                    .replace(/\son\w+="[^"]*"/gi, '');
-                try {
-                    const doc = new DOMParser().parseFromString(clean, 'image/svg+xml');
-                    const svg = doc.querySelector('svg');
-                    if (!svg) return null;
-                    if (!svg.getAttribute('viewBox')) {
-                        const w = parseFloat(svg.getAttribute('width')) || 24;
-                        const h = parseFloat(svg.getAttribute('height')) || 24;
-                        svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-                    }
-                    svg.setAttribute('width', '100%');
-                    svg.setAttribute('height', '100%');
-                    return new XMLSerializer().serializeToString(svg);
-                } catch {
-                    return clean;
-                }
-            }
+function sanitizeSvg(raw) {
+    const trimmed = (raw || '').trim();
+    if (!trimmed.toLowerCase().includes('<svg')) return null;
+
+    const clean = trimmed
+        .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+        .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi, '');
+
+    let svg = null;
+    try {
+        const xmlDoc = new DOMParser().parseFromString(clean, 'image/svg+xml');
+        if (!xmlDoc.querySelector('parsererror')) {
+            svg = xmlDoc.querySelector('svg');
+        }
+    } catch {}
+
+    if (!svg) {
+        const htmlDoc = new DOMParser().parseFromString(clean, 'text/html');
+        svg = htmlDoc.querySelector('svg');
+    }
+
+    if (!svg) return null;
+
+    if (!svg.getAttribute('viewBox')) {
+        const w = parseFloat(svg.getAttribute('width')) || 24;
+        const h = parseFloat(svg.getAttribute('height')) || 24;
+        svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    }
+    svg.setAttribute('width', '100%');
+    svg.setAttribute('height', '100%');
+
+    return svg.outerHTML || new XMLSerializer().serializeToString(svg);
+}
 
             function getSelectedBlock() {
                 return state.blocks.find(b => b.id === state.selectedId) || null;
@@ -1887,24 +1898,64 @@
                 }
             }
 
-            async function insertOnlineSvg(fullId) {
-                const [prefix, name] = fullId.split(':');
-                showToast(`იტვირთება: ${name}...`);
-                try {
-                    const res = await fetch(`https://api.iconify.design/${encodeURIComponent(prefix)}/${encodeURIComponent(name)}.svg`);
-                    if (!res.ok) throw new Error('Fetch failed');
-                    const rawSvg = await res.text();
-                    const clean = sanitizeSvg(rawSvg);
-                    if (!clean) throw new Error('Invalid SVG');
-                    const blk = createSvgBlock(name, clean, 110, true);
-                    state.blocks.push(blk);
-                    state.selectedId = blk.id;
-                    renderAll();
-                    showToast(`დაემატა: ${name}`);
-                } catch {
-                    showToast('SVG-ის ჩატვირთვა ვერ მოხერხდა');
-                }
+async function insertOnlineSvg(fullId) {
+    const [prefix, name] = fullId.split(':');
+    const hosts = ['api.iconify.design', 'api.simplesvg.com', 'api.unisvg.com'];
+    showToast(`იტვირთება: ${name}...`);
+
+    let clean = null;
+
+    // 1. Iconify JSON API (ყველაზე საიმედო მეთოდი)
+    for (const host of hosts) {
+        try {
+            const res = await fetch(`https://${host}/${encodeURIComponent(prefix)}.json?icons=${encodeURIComponent(name)}`);
+            if (!res.ok) continue;
+            const data = await res.json();
+            let icon = data.icons?.[name];
+            if (!icon && data.aliases?.[name]) {
+                const parentName = data.aliases[name].parent;
+                icon = data.icons?.[parentName];
             }
+            if (icon?.body) {
+                const left = icon.left ?? data.left ?? 0;
+                const top = icon.top ?? data.top ?? 0;
+                const width = icon.width ?? data.width ?? 16;
+                const height = icon.height ?? data.height ?? 16;
+                const builtSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${width} ${height}">${icon.body}</svg>`;
+                clean = sanitizeSvg(builtSvg);
+                if (clean) break;
+            }
+        } catch (err) {
+            console.warn(`Iconify JSON შეცდომა (${host}):`, err);
+        }
+    }
+
+    // 2. სარეზერვო მცდელობა: პირდაპირ .svg ფაილი
+    if (!clean) {
+        for (const host of hosts) {
+            try {
+                const res = await fetch(`https://${host}/${encodeURIComponent(prefix)}/${encodeURIComponent(name)}.svg`);
+                if (!res.ok) continue;
+                const rawSvg = await res.text();
+                clean = sanitizeSvg(rawSvg);
+                if (clean) break;
+            } catch (err) {
+                console.warn(`Iconify SVG შეცდომა (${host}):`, err);
+            }
+        }
+    }
+
+    if (!clean) {
+        showToast('SVG-ის ჩატვირთვა ვერ მოხერხდა (იხილეთ F12 -> Console)');
+        return;
+    }
+
+    const blk = createSvgBlock(name, clean, 110, true);
+    state.blocks.push(blk);
+    state.selectedId = blk.id;
+    renderAll();
+    showToast(`დაემატა: ${name}`);
+}
 
             function renderOnlineSearchUI() {
                 const os = state.onlineSearch;
@@ -2261,27 +2312,34 @@
                 searchOnlineSvgs(state.onlineSearch.query, true);
             });
 
-            document.getElementById('btn-fetch-svg-url').addEventListener('click', async () => {
-                const inp = document.getElementById('custom-svg-url');
-                const url = (inp.value || '').trim();
-                if (!url) { showToast('შეიყვანეთ SVG-ის ბმული'); return; }
-                showToast('იტვირთება SVG ბმულიდან...');
-                try {
-                    const res = await fetch(url);
-                    if (!res.ok) throw new Error('Fetch failed');
-                    const text = await res.text();
-                    const clean = sanitizeSvg(text);
-                    if (!clean) { showToast('ბმული არ შეიცავს სწორ SVG კოდს'); return; }
-                    const blk = createSvgBlock('URL SVG', clean, 120, false);
-                    state.blocks.push(blk);
-                    state.selectedId = blk.id;
-                    inp.value = '';
-                    renderAll();
-                    showToast('SVG დაემატა ბმულიდან');
-                } catch {
-                    showToast('ბმულიდან ჩატვირთვა ვერ მოხერხდა');
-                }
-            });
+document.getElementById('btn-fetch-svg-url').addEventListener('click', async () => {
+    const inp = document.getElementById('custom-svg-url');
+    const url = (inp.value || '').trim();
+    if (!url) { showToast('შეიყვანეთ SVG-ის ბმული'); return; }
+    showToast('იტვირთება SVG ბმულიდან...');
+    try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        const clean = sanitizeSvg(text);
+        if (!clean) { showToast('ბმული არ შეიცავს სწორ SVG კოდს'); return; }
+        const blk = createSvgBlock('URL SVG', clean, 120, false);
+        state.blocks.push(blk);
+        state.selectedId = blk.id;
+        inp.value = '';
+        renderAll();
+        showToast('SVG დაემატა ბმულიდან');
+    } catch (err) {
+        console.warn('CORS შეზღუდვა, ემატება img-ით:', err);
+        const fallbackMarkup = `<img src="${escapeHtml(url)}" alt="SVG" style="width:100%;height:auto;display:block;pointer-events:none;">`;
+        const blk = createSvgBlock('URL SVG', fallbackMarkup, 120, false);
+        state.blocks.push(blk);
+        state.selectedId = blk.id;
+        inp.value = '';
+        renderAll();
+        showToast('დაემატა სურათის სახით (CORS შეზღუდვის გამო)');
+    }
+});
 
             document.getElementById('btn-add-custom-svg').addEventListener('click', () => {
                 const inp = document.getElementById('custom-svg-input');
