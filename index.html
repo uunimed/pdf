@@ -58,7 +58,7 @@
             background-color: #e2e8f0;
         }
 
-        /* Exact A4 Landscape Sheet: 297mm x 210mm (1122px x 794px at 96dpi) */
+        /* A4 Sheet (dimensions updated dynamically for Landscape / Portrait) */
         #a4-sheet {
             width: 1122px;
             height: 794px;
@@ -266,17 +266,10 @@
         }
 
         /* =========================================================
-           EXACT A4 LANDSCAPE PRINT STYLESHEET
+           BASE PRINT STYLESHEET (ORIENTATION SET DYNAMICALLY)
            ========================================================= */
         @media print {
-            @page {
-                size: A4 landscape;
-                margin: 0;
-            }
-
             html, body {
-                width: 297mm !important;
-                height: 210mm !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 background: #ffffff !important;
@@ -286,6 +279,7 @@
             #app-header,
             #left-sidebar,
             #confirm-modal,
+            #templates-modal,
             #toast-container,
             #page-grid-overlay,
             .snap-guide-v,
@@ -301,8 +295,6 @@
             #sheet-scale-wrapper {
                 display: block !important;
                 position: static !important;
-                width: 297mm !important;
-                height: 210mm !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 background: none !important;
@@ -311,8 +303,6 @@
             }
 
             #a4-sheet {
-                width: 297mm !important;
-                height: 210mm !important;
                 margin: 0 !important;
                 box-shadow: none !important;
                 transform: none !important;
@@ -327,6 +317,7 @@
             }
         }
     </style>
+    <style id="dynamic-print-style"></style>
 </head>
 <body class="h-screen flex flex-col select-none">
 
@@ -347,8 +338,22 @@
             </div>
         </div>
 
-        <!-- Zoom & Grid Controls -->
+        <!-- Orientation, Grid & Zoom Controls -->
         <div class="hidden md:flex items-center gap-2 bg-slate-800/90 px-2.5 py-1 rounded-xl border border-slate-700/80">
+            <!-- Quick Orientation Switcher -->
+            <div class="flex items-center gap-1">
+                <button type="button" data-orient="landscape" class="orient-hdr-btn flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg transition-colors" title="ჰორიზონტალური A4">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/></svg>
+                    <span>ჰორ.</span>
+                </button>
+                <button type="button" data-orient="portrait" class="orient-hdr-btn flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg transition-colors" title="ვერტიკალური A4">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/></svg>
+                    <span>ვერტ.</span>
+                </button>
+            </div>
+
+            <div class="w-px h-4 bg-slate-700"></div>
+
             <button id="btn-toggle-grid" type="button" class="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg text-slate-300 hover:bg-slate-700 transition-colors" title="ბადე და ცენტრის ხაზები">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="3" width="18" height="18" rx="1"/>
@@ -376,6 +381,15 @@
 
         <!-- Right Actions -->
         <div class="flex items-center gap-2">
+            <button id="btn-open-templates" type="button" title="შენახული დიზაინები" class="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors">
+                <svg class="w-4 h-4 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                    <polyline points="17 21 17 13 7 13 7 21"/>
+                    <polyline points="7 3 7 8 15 8"/>
+                </svg>
+                <span class="hidden sm:inline">დიზაინები</span>
+            </button>
+
             <button id="btn-reset" type="button" title="ფურცლის გასუფთავება" class="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 rounded-lg transition-colors">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="3 6 5 6 21 6"/>
@@ -523,9 +537,32 @@
             </div>
 
             <!-- TAB 4: PAGE SETTINGS -->
-            <div id="tab-panel-page" class="tab-panel hidden flex-1 overflow-y-auto p-4 space-y-5">
-                <div>
+            <div id="tab-panel-page" class="tab-panel hidden flex-1 overflow-y-auto p-4 space-y-4">
+                <div class="flex items-center justify-between">
                     <h2 class="text-sm font-bold text-slate-800">გვერდის პარამეტრები</h2>
+                    <button id="btn-page-templates" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition-colors">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                            <polyline points="17 21 17 13 7 13 7 21"/>
+                            <polyline points="7 3 7 8 15 8"/>
+                        </svg>
+                        <span>დიზაინები</span>
+                    </button>
+                </div>
+
+                <!-- Page Orientation -->
+                <div class="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <label class="text-xs font-medium text-slate-700 block">ფურცლის ორიენტაცია (A4)</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" data-orient="landscape" class="orient-opt-btn flex items-center justify-center gap-2 py-2 px-2.5 text-xs font-medium rounded-lg border transition-colors">
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/></svg>
+                            <span>ჰორიზონტალური</span>
+                        </button>
+                        <button type="button" data-orient="portrait" class="orient-opt-btn flex items-center justify-center gap-2 py-2 px-2.5 text-xs font-medium rounded-lg border transition-colors">
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/></svg>
+                            <span>ვერტიკალური</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Page Margins -->
@@ -580,11 +617,11 @@
             </div>
         </aside>
 
-        <!-- ==================== RIGHT LIVE A4 LANDSCAPE PREVIEW ==================== -->
+        <!-- ==================== RIGHT LIVE A4 PREVIEW ==================== -->
         <section id="right-preview-panel" class="flex-1 flex flex-col overflow-hidden relative">
             <div id="preview-viewport" class="flex-1 overflow-auto flex justify-center items-start p-6 sm:p-10">
                 <div id="sheet-scale-wrapper" class="relative shrink-0">
-                    <!-- ACTUAL A4 LANDSCAPE SHEET (1122px x 794px / 297mm x 210mm) -->
+                    <!-- ACTUAL A4 SHEET -->
                     <div id="a4-sheet">
                         <div id="page-frame-layer"></div>
                         <div id="page-free-back-layer"></div>
@@ -598,6 +635,56 @@
             </div>
         </section>
     </main>
+
+    <!-- ==================== SAVED DESIGNS MODAL ==================== -->
+    <div id="templates-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden flex flex-col max-h-[85vh]">
+            <!-- Modal Header -->
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                            <polyline points="17 21 17 13 7 13 7 21"/>
+                            <polyline points="7 3 7 8 15 8"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-800">შენახული დიზაინები</h3>
+                        <p class="text-[11px] text-slate-500">შეინახეთ სტილი და გამოიყენეთ მომდევნო ჯერზე</p>
+                    </div>
+                </div>
+                <button id="btn-close-templates" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <!-- Save Current Form -->
+            <form id="save-design-form" class="p-4 border-b border-slate-200 bg-white space-y-2">
+                <label class="text-[11px] font-semibold text-slate-600 block">მიმდინარე დიზაინის შენახვა</label>
+                <div class="flex items-center gap-2">
+                    <input id="design-name-input" type="text" placeholder="დიზაინის სახელი (მაგ: თვიური კრებული)..." class="flex-1 text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500 focus:bg-white select-text">
+                    <button type="submit" class="px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors shrink-0">შენახვა</button>
+                </div>
+            </form>
+
+            <!-- Saved Designs List -->
+            <div id="saved-designs-list" class="flex-1 overflow-y-auto p-4 space-y-2 bg-slate-50/50"></div>
+
+            <!-- JSON Backup Footer -->
+            <div class="px-4 py-3 border-t border-slate-200 bg-white flex items-center justify-between gap-2">
+                <button id="btn-export-design" type="button" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>ფაილად შენახვა</span>
+                </button>
+                <label class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg cursor-pointer transition-colors">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    <span>ფაილიდან გახსნა</span>
+                    <input id="input-import-design" type="file" accept=".json,application/json" class="hidden">
+                </label>
+            </div>
+        </div>
+    </div>
 
     <!-- ==================== CONFIRM CLEAR MODAL ==================== -->
     <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
@@ -641,7 +728,8 @@
                 close: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
                 rotate: '<svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/></svg>',
                 flipH: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 7 3 12 8 17"/><polyline points="16 7 21 12 16 17"/><line x1="12" y1="3" x2="12" y2="21"/></svg>',
-                flipV: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 8 12 3 17 8"/><polyline points="7 16 12 21 17 16"/><line x1="3" y1="12" x2="21" y2="12"/></svg>'
+                flipV: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 8 12 3 17 8"/><polyline points="7 16 12 21 17 16"/><line x1="3" y1="12" x2="21" y2="12"/></svg>',
+                refresh: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>'
             };
 
             /* =========================================================
@@ -707,6 +795,7 @@
                ========================================================= */
             const ICONIFY_HOSTS = ['api.iconify.design', 'api.simplesvg.com', 'api.unisvg.com'];
             const onlineSvgCache = new Map();
+            const STORAGE_KEY = 'shogipdf_saved_designs_v1';
 
             const EMOJI_PREFIXES = new Set([
                 'noto', 'noto-v1', 'twemoji', 'fluent-emoji', 'fluent-emoji-flat',
@@ -805,6 +894,7 @@
                 showGrid: false,
                 zoom: 0.72,
                 page: {
+                    orientation: 'landscape',
                     paddingMm: 16,
                     vAlign: 'flex-start',
                     bgColor: '#ffffff',
@@ -814,11 +904,14 @@
                 blocks: []
             };
 
+            let memorySavedDesigns = [];
+
             /* =========================================================
                6. DOM REFERENCES
                ========================================================= */
             const els = {
                 a4Sheet: document.getElementById('a4-sheet'),
+                dynamicPrintStyle: document.getElementById('dynamic-print-style'),
                 frameLayer: document.getElementById('page-frame-layer'),
                 freeBackLayer: document.getElementById('page-free-back-layer'),
                 flowLayer: document.getElementById('page-flow-layer'),
@@ -842,12 +935,15 @@
                 onlineLoadMore: document.getElementById('btn-online-load-more'),
                 addedSvgsSection: document.getElementById('added-svgs-section'),
                 addedSvgsList: document.getElementById('added-svgs-list'),
+                templatesModal: document.getElementById('templates-modal'),
+                designNameInput: document.getElementById('design-name-input'),
+                savedDesignsList: document.getElementById('saved-designs-list'),
                 confirmModal: document.getElementById('confirm-modal'),
                 toastContainer: document.getElementById('toast-container')
             };
 
             /* =========================================================
-               7. UTILITIES
+               7. UTILITIES & SAVED DESIGNS STORAGE
                ========================================================= */
             function showToast(msg) {
                 const t = document.createElement('div');
@@ -857,7 +953,7 @@
                 setTimeout(() => {
                     t.style.opacity = '0';
                     setTimeout(() => t.remove(), 220);
-                }, 2000);
+                }, 2200);
             }
 
             function hexToRgba(hex, alphaPct) {
@@ -912,6 +1008,162 @@
                 return state.blocks.find(b => b.id === state.selectedId) || null;
             }
 
+            function getSheetDimensions() {
+                return state.page.orientation === 'portrait'
+                    ? { w: 794, h: 1122, wMm: 210, hMm: 297 }
+                    : { w: 1122, h: 794, wMm: 297, hMm: 210 };
+            }
+
+            function updateOrientationStyles() {
+                const dims = getSheetDimensions();
+                els.a4Sheet.style.width = `${dims.w}px`;
+                els.a4Sheet.style.height = `${dims.h}px`;
+                els.dynamicPrintStyle.textContent = `
+                    @media print {
+                        @page {
+                            size: A4 ${state.page.orientation};
+                            margin: 0;
+                        }
+                        html, body, #workspace-main, #right-preview-panel, #preview-viewport, #sheet-scale-wrapper, #a4-sheet {
+                            width: ${dims.wMm}mm !important;
+                            height: ${dims.hMm}mm !important;
+                        }
+                    }
+                `;
+            }
+
+            function getSavedDesigns() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return memorySavedDesigns;
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        memorySavedDesigns = parsed;
+                        return parsed;
+                    }
+                } catch {}
+                return memorySavedDesigns;
+            }
+
+            function persistSavedDesigns(list) {
+                memorySavedDesigns = list;
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+                } catch {
+                    showToast('ბრაუზერის მეხსიერება შეზღუდულია — გამოიყენეთ ფაილად შენახვა');
+                }
+            }
+
+            function snapshotCurrentDesign() {
+                return {
+                    page: JSON.parse(JSON.stringify(state.page)),
+                    blocks: JSON.parse(JSON.stringify(state.blocks))
+                };
+            }
+
+            function applyDesignSnapshot(snapshot) {
+                if (!snapshot || !snapshot.page || !Array.isArray(snapshot.blocks)) {
+                    showToast('დიზაინის ფორმატი არასწორია');
+                    return false;
+                }
+                state.page = {
+                    orientation: snapshot.page.orientation === 'portrait' ? 'portrait' : 'landscape',
+                    paddingMm: Number(snapshot.page.paddingMm) || 16,
+                    vAlign: snapshot.page.vAlign || 'flex-start',
+                    bgColor: snapshot.page.bgColor || '#ffffff',
+                    frame: snapshot.page.frame || 'none',
+                    frameColor: snapshot.page.frameColor || '#1e293b'
+                };
+                state.blocks = JSON.parse(JSON.stringify(snapshot.blocks)).map(b => ({
+                    ...b,
+                    id: genId()
+                }));
+                state.selectedId = null;
+                updateOrientationStyles();
+                syncPageUI();
+                renderAll();
+                fitZoom();
+                return true;
+            }
+
+            function renderSavedDesignsModal() {
+                const list = getSavedDesigns();
+                els.savedDesignsList.innerHTML = '';
+
+                if (list.length === 0) {
+                    els.savedDesignsList.innerHTML = '<div class="text-center py-8 text-xs text-slate-400 border-2 border-dashed border-slate-200 rounded-xl bg-white">შენახული დიზაინები ჯერ არ არის</div>';
+                    return;
+                }
+
+                list.forEach(item => {
+                    const isPort = item.data?.page?.orientation === 'portrait';
+                    const bg = item.data?.page?.bgColor || '#ffffff';
+                    const fc = item.data?.page?.frameColor || '#1e293b';
+                    const count = Array.isArray(item.data?.blocks) ? item.data.blocks.length : 0;
+
+                    const row = document.createElement('div');
+                    row.className = 'bg-white border border-slate-200 hover:border-indigo-300 rounded-xl p-3 flex items-center justify-between gap-2 transition-colors';
+                    row.innerHTML = `
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="w-4 h-4 rounded border shrink-0" style="background:${escapeHtml(bg)};border-color:${escapeHtml(fc)};border-width:2px"></span>
+                                <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(item.name)}</span>
+                            </div>
+                            <div class="text-[10px] text-slate-500 mt-1 flex items-center gap-2">
+                                <span>${isPort ? 'ვერტიკალური' : 'ჰორიზონტალური'}</span>
+                                <span>•</span>
+                                <span>${count} ელემენტი</span>
+                                <span>•</span>
+                                <span>${escapeHtml(item.updatedAt || '')}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" data-d-load="${item.id}" class="px-2.5 py-1.5 text-[11px] font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors">გახსნა</button>
+                            <button type="button" data-d-upd="${item.id}" class="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title="მიმდინარე დიზაინით განახლება">${IC.refresh}</button>
+                            <button type="button" data-d-del="${item.id}" class="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors" title="წაშლა">${IC.trash}</button>
+                        </div>
+                    `;
+
+                    row.querySelector('[data-d-load]').addEventListener('click', () => {
+                        if (applyDesignSnapshot(item.data)) {
+                            closeTemplatesModal();
+                            showToast(`ჩაიტვირთა: ${item.name}`);
+                        }
+                    });
+
+                    row.querySelector('[data-d-upd]').addEventListener('click', () => {
+                        const all = getSavedDesigns();
+                        const target = all.find(d => d.id === item.id);
+                        if (!target) return;
+                        target.data = snapshotCurrentDesign();
+                        target.updatedAt = new Date().toLocaleDateString('ka-GE');
+                        persistSavedDesigns(all);
+                        renderSavedDesignsModal();
+                        showToast(`განახლდა: ${item.name}`);
+                    });
+
+                    row.querySelector('[data-d-del]').addEventListener('click', () => {
+                        const filtered = getSavedDesigns().filter(d => d.id !== item.id);
+                        persistSavedDesigns(filtered);
+                        renderSavedDesignsModal();
+                        showToast(`წაიშალა: ${item.name}`);
+                    });
+
+                    els.savedDesignsList.appendChild(row);
+                });
+            }
+
+            function openTemplatesModal() {
+                renderSavedDesignsModal();
+                els.templatesModal.classList.remove('hidden');
+                els.templatesModal.classList.add('flex');
+            }
+
+            function closeTemplatesModal() {
+                els.templatesModal.classList.add('hidden');
+                els.templatesModal.classList.remove('flex');
+            }
+
             /* =========================================================
                8. FACTORIES
                ========================================================= */
@@ -961,7 +1213,7 @@
                     color: '#1e293b',
                     itemSpacing: 8,
                     placement: 'free',
-                    width: 44,
+                    width: 55,
                     x: 50,
                     y: 50,
                     rotation: 0,
@@ -1000,15 +1252,16 @@
                     els.frameLayer.innerHTML = '';
                     return;
                 }
+                const { wMm: W, hMm: H } = getSheetDimensions();
                 let svg = '';
                 if (frame === 'thin') {
-                    svg = `<svg class="w-full h-full" viewBox="0 0 297 210" preserveAspectRatio="none" fill="none" stroke="${frameColor}"><rect x="8" y="8" width="281" height="194" stroke-width="0.7"/></svg>`;
+                    svg = `<svg class="w-full h-full" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" fill="none" stroke="${frameColor}"><rect x="8" y="8" width="${W - 16}" height="${H - 16}" stroke-width="0.7"/></svg>`;
                 } else if (frame === 'double') {
-                    svg = `<svg class="w-full h-full" viewBox="0 0 297 210" preserveAspectRatio="none" fill="none" stroke="${frameColor}"><rect x="7" y="7" width="283" height="196" stroke-width="1"/><rect x="10.5" y="10.5" width="276" height="189" stroke-width="0.4"/></svg>`;
+                    svg = `<svg class="w-full h-full" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" fill="none" stroke="${frameColor}"><rect x="7" y="7" width="${W - 14}" height="${H - 14}" stroke-width="1"/><rect x="10.5" y="10.5" width="${W - 21}" height="${H - 21}" stroke-width="0.4"/></svg>`;
                 } else if (frame === 'dashed') {
-                    svg = `<svg class="w-full h-full" viewBox="0 0 297 210" preserveAspectRatio="none" fill="none" stroke="${frameColor}"><rect x="8" y="8" width="281" height="194" stroke-width="0.8" stroke-dasharray="3 2"/></svg>`;
+                    svg = `<svg class="w-full h-full" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" fill="none" stroke="${frameColor}"><rect x="8" y="8" width="${W - 16}" height="${H - 16}" stroke-width="0.8" stroke-dasharray="3 2"/></svg>`;
                 } else if (frame === 'ornamental') {
-                    svg = `<svg class="w-full h-full" viewBox="0 0 297 210" preserveAspectRatio="none" fill="none" stroke="${frameColor}"><rect x="10" y="10" width="277" height="190" stroke-width="0.45"/><path d="M6 26 V6 H26 M271 6 H291 V26 M291 184 V204 H271 M26 204 H6 V184" stroke-width="1.3"/><circle cx="12" cy="12" r="1.2" fill="${frameColor}"/><circle cx="285" cy="12" r="1.2" fill="${frameColor}"/><circle cx="285" cy="198" r="1.2" fill="${frameColor}"/><circle cx="12" cy="198" r="1.2" fill="${frameColor}"/></svg>`;
+                    svg = `<svg class="w-full h-full" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" fill="none" stroke="${frameColor}"><rect x="10" y="10" width="${W - 20}" height="${H - 20}" stroke-width="0.45"/><path d="M6 26 V6 H26 M${W - 26} 6 H${W - 6} V26 M${W - 6} ${H - 26} V${H - 6} H${W - 26} M26 ${H - 6} H6 V${H - 26}" stroke-width="1.3"/><circle cx="12" cy="12" r="1.2" fill="${frameColor}"/><circle cx="${W - 12}" cy="12" r="1.2" fill="${frameColor}"/><circle cx="${W - 12}" cy="${H - 12}" r="1.2" fill="${frameColor}"/><circle cx="12" cy="${H - 12}" r="1.2" fill="${frameColor}"/></svg>`;
                 }
                 els.frameLayer.innerHTML = svg;
             }
@@ -1658,6 +1911,20 @@
                         const ih = document.createElement('div');
                         ih.className = 'flex items-center justify-between';
                         ih.innerHTML = '<span class="text-[11px] font-semibold text-slate-600">სიის პუნქტები</span>';
+
+                        const ihActions = document.createElement('div');
+                        ihActions.className = 'flex items-center gap-2';
+
+                        const clearItemsBtn = document.createElement('button');
+                        clearItemsBtn.type = 'button';
+                        clearItemsBtn.title = 'პუნქტების გასუფთავება';
+                        clearItemsBtn.className = 'text-[10px] font-medium text-rose-500 hover:text-rose-700';
+                        clearItemsBtn.textContent = 'გასუფთავება';
+                        clearItemsBtn.addEventListener('click', () => {
+                            block.items = [''];
+                            renderAll();
+                        });
+
                         const addBtn = document.createElement('button');
                         addBtn.type = 'button';
                         addBtn.className = 'flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-800';
@@ -1666,7 +1933,10 @@
                             block.items.push('');
                             renderAll();
                         });
-                        ih.appendChild(addBtn);
+
+                        ihActions.appendChild(clearItemsBtn);
+                        ihActions.appendChild(addBtn);
+                        ih.appendChild(ihActions);
                         itemsWrap.appendChild(ih);
 
                         block.items.forEach((txt, idx) => {
@@ -1675,11 +1945,40 @@
                             const inp = document.createElement('input');
                             inp.type = 'text';
                             inp.value = txt;
-                            inp.placeholder = `პუნქტი ${idx + 1}...`;
+                            inp.placeholder = idx === 0 ? 'პუნქტი 1 (Ctrl+V სიის ჩასასმელად)...' : `პუნქტი ${idx + 1}...`;
                             inp.className = 'flex-1 text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500 select-text';
+
                             inp.addEventListener('input', () => {
                                 block.items[idx] = inp.value;
                                 renderPreview();
+                            });
+
+                            // Excel / vertical multi-line Ctrl+V auto-fill
+                            inp.addEventListener('paste', (e) => {
+                                const clipText = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+                                if (!/[\r\n]/.test(clipText)) return;
+
+                                let rawLines = clipText.split(/\r\n|\n|\r/);
+                                while (rawLines.length > 0 && rawLines[rawLines.length - 1].trim() === '') {
+                                    rawLines.pop();
+                                }
+                                const lines = rawLines
+                                    .map(line => line.replace(/\t+/g, ' — ').trim())
+                                    .filter(line => line.length > 0);
+
+                                if (lines.length <= 1) return;
+
+                                e.preventDefault();
+                                lines.forEach((line, offset) => {
+                                    const targetIdx = idx + offset;
+                                    if (targetIdx < block.items.length) {
+                                        block.items[targetIdx] = line;
+                                    } else {
+                                        block.items.push(line);
+                                    }
+                                });
+                                renderAll();
+                                showToast(`ავტომატურად შეივსო ${lines.length} პუნქტი`);
                             });
 
                             const upB = document.createElement('button');
@@ -1892,7 +2191,7 @@
                                 });
                                 break;
                             } catch {
-                                // სარეზერვო სერვერი
+                                // fallback to next host
                             }
                         }
                     }
@@ -1930,7 +2229,7 @@
                             data = await res.json();
                             break;
                         } catch {
-                            // სარეზერვო სერვერი
+                            // fallback to next host
                         }
                     }
 
@@ -2270,17 +2569,28 @@
             }
 
             function applyZoom(z) {
-                state.zoom = Math.min(1.5, Math.max(0.4, Math.round(z * 100) / 100));
+                const dims = getSheetDimensions();
+                state.zoom = Math.min(1.5, Math.max(0.35, Math.round(z * 100) / 100));
                 els.a4Sheet.style.transform = `scale(${state.zoom})`;
                 els.zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
-                els.scaleWrapper.style.width = `${Math.round(1122 * state.zoom)}px`;
-                els.scaleWrapper.style.height = `${Math.round(794 * state.zoom)}px`;
+                els.scaleWrapper.style.width = `${Math.round(dims.w * state.zoom)}px`;
+                els.scaleWrapper.style.height = `${Math.round(dims.h * state.zoom)}px`;
             }
 
             function fitZoom() {
+                const dims = getSheetDimensions();
                 const vw = els.viewport.clientWidth - 64;
                 const vh = els.viewport.clientHeight - 64;
-                applyZoom(Math.min(vw / 1122, vh / 794, 1.0));
+                applyZoom(Math.min(vw / dims.w, vh / dims.h, 1.0));
+            }
+
+            function setOrientation(orient) {
+                if (state.page.orientation === orient) return;
+                state.page.orientation = orient;
+                updateOrientationStyles();
+                syncPageUI();
+                renderPreview();
+                fitZoom();
             }
 
             function syncPageUI() {
@@ -2288,6 +2598,20 @@
                 document.getElementById('val-page-padding').textContent = `${state.page.paddingMm} mm`;
                 document.getElementById('page-bg-input').value = state.page.bgColor;
                 document.getElementById('page-frame-color').value = state.page.frameColor;
+
+                document.querySelectorAll('.orient-opt-btn').forEach(btn => {
+                    const active = btn.dataset.orient === state.page.orientation;
+                    btn.className = `orient-opt-btn flex items-center justify-center gap-2 py-2 px-2.5 text-xs font-medium rounded-lg border transition-colors ${
+                        active ? 'border-indigo-600 bg-indigo-50 text-indigo-700 font-semibold' : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-400'
+                    }`;
+                });
+
+                document.querySelectorAll('.orient-hdr-btn').forEach(btn => {
+                    const active = btn.dataset.orient === state.page.orientation;
+                    btn.className = `orient-hdr-btn flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg transition-colors ${
+                        active ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-700'
+                    }`;
+                });
 
                 document.querySelectorAll('.valign-opt-btn').forEach(btn => {
                     const active = btn.dataset.valign === state.page.vAlign;
@@ -2316,6 +2640,10 @@
                ========================================================= */
             document.querySelectorAll('.sidebar-tab').forEach(btn => {
                 btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+
+            document.querySelectorAll('[data-orient]').forEach(btn => {
+                btn.addEventListener('click', () => setOrientation(btn.dataset.orient));
             });
 
             document.getElementById('btn-add-text').addEventListener('click', () => {
@@ -2404,6 +2732,79 @@
                     state.selectedId = blk.id;
                     renderAll();
                     showToast(`ატვირთულია: ${file.name}`);
+                };
+                reader.readAsText(file);
+                e.target.value = '';
+            });
+
+            // Saved Designs Modal Events
+            document.getElementById('btn-open-templates').addEventListener('click', openTemplatesModal);
+            document.getElementById('btn-page-templates').addEventListener('click', openTemplatesModal);
+            document.getElementById('btn-close-templates').addEventListener('click', closeTemplatesModal);
+            els.templatesModal.addEventListener('click', (e) => {
+                if (e.target === els.templatesModal) closeTemplatesModal();
+            });
+
+            document.getElementById('save-design-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = (els.designNameInput.value || '').trim();
+                if (!name) {
+                    showToast('შეიყვანეთ დიზაინის სახელი');
+                    return;
+                }
+                const all = getSavedDesigns();
+                const existing = all.find(d => d.name.toLowerCase() === name.toLowerCase());
+                const dateStr = new Date().toLocaleDateString('ka-GE');
+                if (existing) {
+                    existing.name = name;
+                    existing.data = snapshotCurrentDesign();
+                    existing.updatedAt = dateStr;
+                } else {
+                    all.unshift({
+                        id: `tpl_${Date.now()}_${uid++}`,
+                        name,
+                        updatedAt: dateStr,
+                        data: snapshotCurrentDesign()
+                    });
+                }
+                persistSavedDesigns(all);
+                els.designNameInput.value = '';
+                renderSavedDesignsModal();
+                showToast(`დიზაინი შენახულია: ${name}`);
+            });
+
+            document.getElementById('btn-export-design').addEventListener('click', () => {
+                const payload = {
+                    app: 'ShogiPDF',
+                    version: 1,
+                    exportedAt: new Date().toISOString(),
+                    design: snapshotCurrentDesign()
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `shogipdf-design-${Date.now()}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('დიზაინი ჩამოიტვირთა JSON ფაილად');
+            });
+
+            document.getElementById('input-import-design').addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    try {
+                        const parsed = JSON.parse(reader.result);
+                        const snap = parsed.design || parsed;
+                        if (applyDesignSnapshot(snap)) {
+                            closeTemplatesModal();
+                            showToast('დიზაინი გაიხსნა ფაილიდან');
+                        }
+                    } catch {
+                        showToast('ფაილის წაკითხვა ვერ მოხერხდა');
+                    }
                 };
                 reader.readAsText(file);
                 e.target.value = '';
@@ -2511,6 +2912,7 @@
             document.getElementById('btn-print').addEventListener('click', () => window.print());
 
             // Boot (empty sheet)
+            updateOrientationStyles();
             switchTab('text');
             switchSvgSubTab('online');
             syncPageUI();
