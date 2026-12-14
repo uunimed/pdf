@@ -1,1 +1,2426 @@
-1
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShogiPDF</title>
+
+    <!-- Google Fonts: Georgian UI + Rich Latin Typography (weights 200-900) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Bebas+Neue&family=Cinzel:wght@400;500;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Inter:wght@200;300;400;500;600;700;800;900&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,400&family=Montserrat:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&family=Noto+Sans+Georgian:wght@300;400;500;600;700;800&family=Oswald:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&family=Poppins:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&family=Raleway:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&family=Roboto+Slab:wght@200;300;400;500;600;700;800;900&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        :root {
+            --studio-bg: #e2e8f0;
+            --accent: #4f46e5;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans Georgian', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--studio-bg);
+            color: #1e293b;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        input[type="range"] {
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        #preview-viewport {
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+            background-color: #e2e8f0;
+        }
+
+        /* Exact A4 Landscape Sheet: 297mm x 210mm (1122px x 794px at 96dpi) */
+        #a4-sheet {
+            width: 1122px;
+            height: 794px;
+            background-color: #ffffff;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 24px 60px -15px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(15, 23, 42, 0.08);
+            transform-origin: top left;
+            transition: transform 0.1s ease-out;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        #page-grid-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 40;
+            background-image:
+                linear-gradient(to right, rgba(79, 70, 229, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(79, 70, 229, 0.08) 1px, transparent 1px);
+            background-size: 37.8px 37.8px;
+        }
+
+        #page-grid-overlay::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            border-left: 1px dashed rgba(79, 70, 229, 0.45);
+        }
+
+        #page-grid-overlay::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 50%;
+            border-top: 1px dashed rgba(79, 70, 229, 0.45);
+        }
+
+        /* Magnetic Center Snap Guidelines */
+        .snap-guide-v,
+        .snap-guide-h {
+            position: absolute;
+            pointer-events: none;
+            z-index: 45;
+            display: none;
+        }
+        .snap-guide-v {
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 1.5px;
+            background: #4f46e5;
+        }
+        .snap-guide-h {
+            left: 0;
+            right: 0;
+            top: 50%;
+            height: 1.5px;
+            background: #4f46e5;
+        }
+
+        #page-frame-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        #page-free-back-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 8;
+        }
+
+        #page-flow-layer {
+            position: relative;
+            z-index: 15;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            pointer-events: none;
+        }
+
+        #page-flow-layer > * {
+            pointer-events: auto;
+        }
+
+        #page-free-front-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 25;
+        }
+
+        .preview-block {
+            position: relative;
+            cursor: pointer;
+            outline: 1.5px solid transparent;
+            outline-offset: 2px;
+            border-radius: 2px;
+            transition: outline-color 0.12s ease;
+        }
+
+        .preview-block:hover {
+            outline-color: rgba(79, 70, 229, 0.45);
+        }
+
+        .preview-block.selected {
+            outline: 2px solid #4f46e5;
+            outline-offset: 3px;
+        }
+
+        .preview-free-item {
+            position: absolute;
+            pointer-events: auto;
+            cursor: grab;
+            user-select: none;
+            touch-action: none;
+        }
+
+        .preview-free-item:active {
+            cursor: grabbing;
+        }
+
+        /* On-Canvas Resize & Rotate Handles */
+        .canvas-handle-resize {
+            position: absolute;
+            right: -7px;
+            bottom: -7px;
+            width: 14px;
+            height: 14px;
+            background: #ffffff;
+            border: 2px solid #4f46e5;
+            border-radius: 3px;
+            cursor: nwse-resize;
+            z-index: 30;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+        }
+
+        .canvas-handle-rotate {
+            position: absolute;
+            top: -28px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 18px;
+            height: 18px;
+            background: #4f46e5;
+            color: #ffffff;
+            border: 2px solid #ffffff;
+            border-radius: 9999px;
+            cursor: grab;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+        }
+
+        .canvas-handle-rotate::after {
+            content: '';
+            position: absolute;
+            top: 16px;
+            left: 50%;
+            width: 1.5px;
+            height: 10px;
+            background: #4f46e5;
+            transform: translateX(-50%);
+            pointer-events: none;
+        }
+
+        /* Corner-bracket decoration for list box style "corners" */
+        .list-box-corners {
+            position: relative;
+        }
+        .list-box-corners .corner-acc {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            pointer-events: none;
+        }
+        .list-box-corners .corner-tl { top: -1px; left: -1px; border-top-style: solid; border-left-style: solid; }
+        .list-box-corners .corner-tr { top: -1px; right: -1px; border-top-style: solid; border-right-style: solid; }
+        .list-box-corners .corner-bl { bottom: -1px; left: -1px; border-bottom-style: solid; border-left-style: solid; }
+        .list-box-corners .corner-br { bottom: -1px; right: -1px; border-bottom-style: solid; border-right-style: solid; }
+
+        /* Solid color override for recoloring online/custom SVGs */
+        .svg-recolor svg [fill]:not([fill="none"]):not([fill="transparent"]) {
+            fill: currentColor !important;
+        }
+        .svg-recolor svg [stroke]:not([stroke="none"]):not([stroke="transparent"]) {
+            stroke: currentColor !important;
+        }
+
+        @media (max-width: 1024px) {
+            body { overflow: auto; }
+            #workspace-main { flex-direction: column; height: auto !important; }
+            #left-sidebar { width: 100% !important; max-height: 55vh; border-right: none; border-bottom: 1px solid #e2e8f0; }
+            #right-preview-panel { min-height: 70vh; }
+        }
+
+        /* =========================================================
+           EXACT A4 LANDSCAPE PRINT STYLESHEET
+           ========================================================= */
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 0;
+            }
+
+            html, body {
+                width: 297mm !important;
+                height: 210mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                overflow: visible !important;
+            }
+
+            #app-header,
+            #left-sidebar,
+            #confirm-modal,
+            #toast-container,
+            #page-grid-overlay,
+            .snap-guide-v,
+            .snap-guide-h,
+            .canvas-handle-resize,
+            .canvas-handle-rotate {
+                display: none !important;
+            }
+
+            #workspace-main,
+            #right-preview-panel,
+            #preview-viewport,
+            #sheet-scale-wrapper {
+                display: block !important;
+                position: static !important;
+                width: 297mm !important;
+                height: 210mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: none !important;
+                overflow: visible !important;
+                transform: none !important;
+            }
+
+            #a4-sheet {
+                width: 297mm !important;
+                height: 210mm !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                transform: none !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            .preview-block,
+            .preview-block.selected,
+            .preview-block:hover {
+                outline: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col select-none">
+
+    <!-- ==================== TOP TOOLBAR ==================== -->
+    <header id="app-header" class="h-14 bg-slate-900 text-white px-4 flex items-center justify-between shrink-0 z-30 shadow-md">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-indigo-500 flex items-center justify-center shadow-sm">
+                <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="2"/>
+                    <line x1="6" y1="9" x2="18" y2="9"/>
+                    <line x1="6" y1="13" x2="14" y2="13"/>
+                    <line x1="6" y1="17" x2="10" y2="17"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-sm font-bold tracking-tight leading-tight">ShogiPDF</h1>
+            </div>
+        </div>
+
+        <!-- Zoom & Grid Controls -->
+        <div class="hidden md:flex items-center gap-2 bg-slate-800/90 px-2.5 py-1 rounded-xl border border-slate-700/80">
+            <button id="btn-toggle-grid" type="button" class="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg text-slate-300 hover:bg-slate-700 transition-colors" title="ბადე და ცენტრის ხაზები">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="1"/>
+                    <line x1="3" y1="9" x2="21" y2="9"/>
+                    <line x1="3" y1="15" x2="21" y2="15"/>
+                    <line x1="9" y1="3" x2="9" y2="21"/>
+                    <line x1="15" y1="3" x2="15" y2="21"/>
+                </svg>
+                <span>ბადე</span>
+            </button>
+
+            <div class="w-px h-4 bg-slate-700"></div>
+
+            <button id="btn-zoom-out" type="button" class="p-1 rounded-lg text-slate-300 hover:bg-slate-700 transition-colors" title="შემცირება">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            </button>
+            <span id="zoom-label" class="text-xs font-semibold text-slate-200 w-10 text-center">75%</span>
+            <button id="btn-zoom-in" type="button" class="p-1 rounded-lg text-slate-300 hover:bg-slate-700 transition-colors" title="გაზრდა">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            </button>
+            <button id="btn-zoom-fit" type="button" class="px-2 py-1 text-[11px] font-semibold text-slate-200 bg-slate-700 hover:bg-slate-600 rounded-lg transition-colors">
+                მორგება
+            </button>
+        </div>
+
+        <!-- Right Actions -->
+        <div class="flex items-center gap-2">
+            <button id="btn-reset" type="button" title="ფურცლის გასუფთავება" class="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 rounded-lg transition-colors">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                </svg>
+            </button>
+
+            <button id="btn-print" type="button" title="ბეჭდვა" class="flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-500 hover:bg-indigo-400 active:scale-[0.98] rounded-lg shadow-sm transition-all">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 6 2 18 2 18 9"/>
+                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                    <rect x="6" y="14" width="12" height="8"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN SPLIT WORKSPACE ==================== -->
+    <main id="workspace-main" class="flex-1 flex overflow-hidden">
+
+        <!-- ==================== LEFT SIDEBAR (395px) ==================== -->
+        <aside id="left-sidebar" class="w-[395px] shrink-0 bg-white border-r border-slate-200 flex flex-col overflow-hidden z-20">
+
+            <!-- 4 Navigation Tabs -->
+            <div class="grid grid-cols-4 border-b border-slate-200 bg-slate-50 p-1.5 gap-1 shrink-0">
+                <button type="button" data-tab="text" class="sidebar-tab flex flex-col items-center justify-center gap-1 py-2 px-1 text-[11px] font-semibold rounded-lg transition-all">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="9" y1="20" x2="15" y2="20"/></svg>
+                    <span>ტექსტი</span>
+                </button>
+                <button type="button" data-tab="list" class="sidebar-tab flex flex-col items-center justify-center gap-1 py-2 px-1 text-[11px] font-semibold rounded-lg transition-all">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+                    <span>სია</span>
+                </button>
+                <button type="button" data-tab="svg" class="sidebar-tab flex flex-col items-center justify-center gap-1 py-2 px-1 text-[11px] font-semibold rounded-lg transition-all">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <span>SVG</span>
+                </button>
+                <button type="button" data-tab="page" class="sidebar-tab flex flex-col items-center justify-center gap-1 py-2 px-1 text-[11px] font-semibold rounded-lg transition-all">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="15" x2="13" y2="15"/></svg>
+                    <span>გვერდი</span>
+                </button>
+            </div>
+
+            <!-- TAB 1: TEXT BLOCKS -->
+            <div id="tab-panel-text" class="tab-panel flex-1 flex flex-col overflow-hidden">
+                <div class="p-3 border-b border-slate-200 bg-white shrink-0">
+                    <button id="btn-add-text" type="button" class="w-full flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition-colors">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        <span> ტექსტის დამატება</span>
+                    </button>
+                </div>
+                <div id="text-blocks-list" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+            </div>
+
+            <!-- TAB 2: LISTS & BOXES -->
+            <div id="tab-panel-list" class="tab-panel hidden flex-1 flex flex-col overflow-hidden">
+                <div class="p-3 border-b border-slate-200 bg-white shrink-0">
+                    <button id="btn-add-list" type="button" class="w-full flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition-colors">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        <span> სიის დამატება</span>
+                    </button>
+                </div>
+                <div id="list-blocks-list" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+            </div>
+
+            <!-- TAB 3: SVG SEARCH, LIBRARY & UPLOAD -->
+            <div id="tab-panel-svg" class="tab-panel hidden flex-1 flex flex-col overflow-hidden">
+                <!-- Selected SVG Inspector -->
+                <div id="svg-inspector-wrap" class="hidden border-b border-indigo-200 bg-indigo-50/40 p-3 max-h-[52%] overflow-y-auto shrink-0 space-y-3"></div>
+
+                <!-- 3 Sub-tabs -->
+                <div class="grid grid-cols-3 gap-1 p-2 border-b border-slate-200 bg-slate-100/80 shrink-0">
+                    <button type="button" data-svg-sub="online" class="svg-sub-btn py-1.5 px-1 text-[11px] font-semibold rounded-lg transition-all">ძებნა</button>
+                    <button type="button" data-svg-sub="builtin" class="svg-sub-btn py-1.5 px-1 text-[11px] font-semibold rounded-lg transition-all">ბიბლიოთეკა</button>
+                    <button type="button" data-svg-sub="custom" class="svg-sub-btn py-1.5 px-1 text-[11px] font-semibold rounded-lg transition-all">ატვირთვა</button>
+                </div>
+
+                <!-- Scrollable Sub-panels -->
+                <div class="flex-1 overflow-y-auto p-3 space-y-4">
+                    <!-- Sub-panel 1: Online SVG Search (Iconify API) -->
+                    <div id="svg-sub-online" class="space-y-3">
+                        <form id="online-svg-form" class="flex items-center gap-1.5">
+                            <div class="relative flex-1">
+                                <input id="online-svg-query" type="text" placeholder="ძებნა" class="w-full text-xs bg-white border border-slate-300 rounded-lg pl-8 pr-2.5 py-2 focus:outline-none focus:border-indigo-500 select-text">
+                                <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            </div>
+                            <button type="submit" class="px-3 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors shrink-0">ძებნა</button>
+                        </form>
+
+                        <div class="flex items-center justify-between gap-2">
+                            <div id="online-svg-status" class="text-[11px] text-slate-500 truncate">200,000+ ვექტორული SVG</div>
+                            <select id="online-svg-style" class="text-[11px] bg-white border border-slate-200 rounded-lg px-2 py-1 text-slate-700 focus:outline-none focus:border-indigo-500">
+                                <option value="all">ყველა</option>
+                                <option value="outline">კონტურული</option>
+                                <option value="solid">შევსებული</option>
+                            </select>
+                        </div>
+
+                        <div id="online-svg-chips" class="flex flex-wrap gap-1"></div>
+                        <div id="online-svg-results" class="grid grid-cols-4 gap-2"></div>
+
+                        <button id="btn-online-load-more" type="button" class="hidden w-full py-2 text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition-colors">
+                            მეტის ჩატვირთვა
+                        </button>
+                    </div>
+
+                    <!-- Sub-panel 2: Built-in Offline Library -->
+                    <div id="svg-sub-builtin" class="hidden space-y-3">
+                        <div id="svg-category-tabs" class="flex flex-wrap gap-1"></div>
+                        <div id="svg-library-grid" class="grid grid-cols-4 gap-2"></div>
+                    </div>
+
+                    <!-- Sub-panel 3: Upload / URL / Raw Code -->
+                    <div id="svg-sub-custom" class="hidden space-y-4">
+                        <div class="space-y-1.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                            <h3 class="text-xs font-bold text-slate-700">SVG-ის დამატება ბმულით (URL)</h3>
+                            <div class="flex items-center gap-1.5">
+                                <input id="custom-svg-url" type="url" placeholder="https://example.com/icon.svg" class="flex-1 text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-indigo-500 select-text">
+                                <button id="btn-fetch-svg-url" type="button" class="px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors shrink-0">ჩატვირთვა</button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                            <h3 class="text-xs font-bold text-slate-700">ფაილის ატვირთვა (.svg)</h3>
+                            <label class="w-full flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-dashed border-slate-300 rounded-lg cursor-pointer transition-colors">
+                                <svg class="w-4 h-4 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                <span>აირჩიეთ .svg ფაილი</span>
+                                <input id="custom-svg-file" type="file" accept=".svg,image/svg+xml" class="hidden">
+                            </label>
+                        </div>
+
+                        <div class="space-y-1.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                            <h3 class="text-xs font-bold text-slate-700">SVG კოდის ჩასმა</h3>
+                            <textarea id="custom-svg-input" rows="3" placeholder="<svg viewBox=&quot;0 0 24 24&quot;>...</svg>" class="w-full text-xs font-mono p-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 select-text"></textarea>
+                            <button id="btn-add-custom-svg" type="button" class="w-full py-2 px-3 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors">კოდით დამატება</button>
+                        </div>
+                    </div>
+
+                    <!-- Added SVGs List -->
+                    <div id="added-svgs-section" class="border-t border-slate-200 pt-3 space-y-2 hidden">
+                        <h3 class="text-xs font-bold text-slate-700">ფურცელზე დამატებული SVG-ები</h3>
+                        <div id="added-svgs-list" class="space-y-1.5"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: PAGE SETTINGS -->
+            <div id="tab-panel-page" class="tab-panel hidden flex-1 overflow-y-auto p-4 space-y-5">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-800">გვერდის პარამეტრები</h2>
+                </div>
+
+                <!-- Page Margins -->
+                <div class="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div class="flex justify-between text-xs font-medium text-slate-700">
+                        <span>გვერდის მინდორი</span>
+                        <span id="val-page-padding" class="font-bold text-indigo-600">16 mm</span>
+                    </div>
+                    <input id="page-padding-input" type="range" min="4" max="36" value="16" class="w-full">
+                </div>
+
+                <!-- Flow Vertical Alignment -->
+                <div class="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <label class="text-xs font-medium text-slate-700 block">ვერტიკალური განლაგება</label>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" data-valign="flex-start" class="valign-opt-btn py-1.5 text-xs font-medium rounded-lg border">ზემოთ</button>
+                        <button type="button" data-valign="center" class="valign-opt-btn py-1.5 text-xs font-medium rounded-lg border">ცენტრში</button>
+                        <button type="button" data-valign="flex-end" class="valign-opt-btn py-1.5 text-xs font-medium rounded-lg border">ქვემოთ</button>
+                    </div>
+                </div>
+
+                <!-- Background Color -->
+                <div class="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <label class="text-xs font-medium text-slate-700 block">ფურცლის ფონის ფერი</label>
+                    <div class="flex items-center gap-2.5">
+                        <input id="page-bg-input" type="color" value="#ffffff" class="w-9 h-9 rounded-lg border border-slate-300 cursor-pointer p-0.5 bg-white">
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" data-bg="#ffffff" class="page-bg-preset w-6 h-6 rounded-full border border-slate-300 bg-white" title="თეთრი"></button>
+                            <button type="button" data-bg="#fdfbf7" class="page-bg-preset w-6 h-6 rounded-full border border-slate-300" style="background:#fdfbf7" title="კრემისფერი"></button>
+                            <button type="button" data-bg="#f8fafc" class="page-bg-preset w-6 h-6 rounded-full border border-slate-300" style="background:#f8fafc" title="ღია ნაცრისფერი"></button>
+                            <button type="button" data-bg="#fefce8" class="page-bg-preset w-6 h-6 rounded-full border border-slate-300" style="background:#fefce8" title="სპილოსძვლისფერი"></button>
+                            <button type="button" data-bg="#f1f5f9" class="page-bg-preset w-6 h-6 rounded-full border border-slate-300" style="background:#f1f5f9" title="ვერცხლისფერი"></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Decorative Page Border -->
+                <div class="space-y-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <label class="text-xs font-medium text-slate-700 block">გვერდის დეკორატიული ჩარჩო</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" data-frame="none" class="frame-opt-btn py-2 px-2.5 text-xs font-medium rounded-lg border">ჩარჩოს გარეშე</button>
+                        <button type="button" data-frame="thin" class="frame-opt-btn py-2 px-2.5 text-xs font-medium rounded-lg border">თხელი ჩარჩო</button>
+                        <button type="button" data-frame="double" class="frame-opt-btn py-2 px-2.5 text-xs font-medium rounded-lg border">ორმაგი ჩარჩო</button>
+                        <button type="button" data-frame="dashed" class="frame-opt-btn py-2 px-2.5 text-xs font-medium rounded-lg border">წყვეტილი ჩარჩო</button>
+                        <button type="button" data-frame="ornamental" class="frame-opt-btn col-span-2 py-2 px-2.5 text-xs font-medium rounded-lg border">ორნამენტული ჩარჩო</button>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+                        <span class="text-xs text-slate-600">ჩარჩოს ფერი</span>
+                        <input id="page-frame-color" type="color" value="#1e293b" class="w-8 h-8 rounded-md border border-slate-300 cursor-pointer p-0.5 bg-white">
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ==================== RIGHT LIVE A4 LANDSCAPE PREVIEW ==================== -->
+        <section id="right-preview-panel" class="flex-1 flex flex-col overflow-hidden relative">
+            <div id="preview-viewport" class="flex-1 overflow-auto flex justify-center items-start p-6 sm:p-10">
+                <div id="sheet-scale-wrapper" class="relative shrink-0">
+                    <!-- ACTUAL A4 LANDSCAPE SHEET (1122px x 794px / 297mm x 210mm) -->
+                    <div id="a4-sheet">
+                        <div id="page-frame-layer"></div>
+                        <div id="page-free-back-layer"></div>
+                        <div id="page-flow-layer"></div>
+                        <div id="page-free-front-layer"></div>
+                        <div id="page-grid-overlay" class="hidden"></div>
+                        <div id="snap-v" class="snap-guide-v"></div>
+                        <div id="snap-h" class="snap-guide-h"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== CONFIRM CLEAR MODAL ==================== -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800">ფურცლის გასუფთავება</h3>
+                    <p class="text-xs text-slate-500 mt-1">ნამდვილად გსურთ ყველა ელემენტის წაშლა?</p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button id="btn-cancel-reset" type="button" class="px-3.5 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">გაუქმება</button>
+                <button id="btn-confirm-reset" type="button" class="px-3.5 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg">დიახ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST CONTAINER ==================== -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== APPLICATION SCRIPT ==================== -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            'use strict';
+
+            /* =========================================================
+               1. INLINE SVG UI ICONS (ZERO EMOJIS)
+               ========================================================= */
+            const IC = {
+                up: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>',
+                down: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
+                copy: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+                trash: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+                alignL: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>',
+                alignC: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>',
+                alignR: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="6" y1="18" x2="21" y2="18"/></svg>',
+                plus: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+                close: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+                rotate: '<svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/></svg>',
+                flipH: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 7 3 12 8 17"/><polyline points="16 7 21 12 16 17"/><line x1="12" y1="3" x2="12" y2="21"/></svg>',
+                flipV: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 8 12 3 17 8"/><polyline points="7 16 12 21 17 16"/><line x1="3" y1="12" x2="21" y2="12"/></svg>'
+            };
+
+            /* =========================================================
+               2. LATIN GOOGLE FONTS & WEIGHTS
+               ========================================================= */
+            const FONT_OPTIONS = [
+                { value: "'Playfair Display', serif", label: 'Playfair Display' },
+                { value: "'Montserrat', sans-serif", label: 'Montserrat' },
+                { value: "'Cinzel', serif", label: 'Cinzel' },
+                { value: "'Cormorant Garamond', serif", label: 'Cormorant Garamond' },
+                { value: "'Oswald', sans-serif", label: 'Oswald' },
+                { value: "'Bebas Neue', sans-serif", label: 'Bebas Neue' },
+                { value: "'Poppins', sans-serif", label: 'Poppins' },
+                { value: "'Lora', serif", label: 'Lora' },
+                { value: "'Roboto Slab', serif", label: 'Roboto Slab' },
+                { value: "'Raleway', sans-serif", label: 'Raleway' },
+                { value: "'Great Vibes', cursive", label: 'Great Vibes' },
+                { value: "'Abril Fatface', serif", label: 'Abril Fatface' },
+                { value: "'Space Grotesk', sans-serif", label: 'Space Grotesk' },
+                { value: "'Merriweather', serif", label: 'Merriweather' },
+                { value: "'Inter', sans-serif", label: 'Inter' }
+            ];
+
+            const WEIGHT_OPTIONS = [
+                { v: '200', l: '200 — ExtraLight' },
+                { v: '300', l: '300 — Light' },
+                { v: '400', l: '400 — Regular' },
+                { v: '500', l: '500 — Medium' },
+                { v: '600', l: '600 — SemiBold' },
+                { v: '700', l: '700 — Bold' },
+                { v: '800', l: '800 — ExtraBold' },
+                { v: '900', l: '900 — Black' }
+            ];
+
+            /* =========================================================
+               3. 9 LIST BOX DESIGNS & SVG BULLETS
+               ========================================================= */
+            const BOX_STYLES = [
+                { id: 'solid', label: 'უბრალო ჩარჩო' },
+                { id: 'double', label: 'ორმაგი კლასიკური' },
+                { id: 'shadow', label: 'ჩრდილიანი ბარათი' },
+                { id: 'corners', label: 'კუთხის დეკორი' },
+                { id: 'banner', label: 'სათაურის ლენტი' },
+                { id: 'dashed', label: 'წყვეტილი ჩარჩო' },
+                { id: 'cells', label: 'ცალკეული უჯრები' },
+                { id: 'striped', label: 'ცხრილის ზოლები' },
+                { id: 'none', label: 'უჩარჩო' }
+            ];
+
+            const LIST_MARKERS = {
+                circle: { label: 'წრე', svg: '<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="3.5"/></svg>' },
+                diamond: { label: 'რომბი', svg: '<svg viewBox="0 0 16 16" fill="currentColor"><polygon points="8 2 14 8 8 14 2 8"/></svg>' },
+                check: { label: 'ნიშნული', svg: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>' },
+                star: { label: 'ვარსკვლავი', svg: '<svg viewBox="0 0 16 16" fill="currentColor"><polygon points="8 1.5 9.9 5.6 14.4 6.2 11.1 9.3 12 13.8 8 11.6 4 13.8 4.9 9.3 1.6 6.2 6.1 5.6"/></svg>' },
+                arrow: { label: 'ისარი', svg: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="8" x2="13" y2="8"/><polyline points="9 4 13 8 9 12"/></svg>' },
+                dash: { label: 'ტირე', svg: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="8" x2="13" y2="8"/></svg>' },
+                square: { label: 'კვადრატი', svg: '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="4" y="4" width="8" height="8" rx="1"/></svg>' },
+                number: { label: 'ნუმერაცია (1, 2, 3)' }
+            };
+
+            /* =========================================================
+               4. ONLINE SEARCH DICTIONARY & 32 BUILT-IN SVGs
+               ========================================================= */
+            const EMOJI_PREFIXES = new Set([
+                'noto', 'noto-v1', 'twemoji', 'fluent-emoji', 'fluent-emoji-flat',
+                'fluent-emoji-high-contrast', 'emojione', 'emojione-v1', 'emojione-monotone',
+                'openmoji', 'fxemoji', 'streamline-emojis', 'flat-color-icons', 'circle-flags', 'flag'
+            ]);
+
+            const KA_TO_EN_MAP = {
+                'ყვავილი': 'flower', 'ყვავილები': 'floral', 'გვირგვინი': 'crown', 'ვარსკვლავი': 'star',
+                'გული': 'heart', 'ჩარჩო': 'frame', 'ფოთოლი': 'leaf', 'წიგნი': 'book', 'ყავა': 'coffee',
+                'მუსიკა': 'music', 'თასი': 'trophy', 'ფრინველი': 'bird', 'პეპელა': 'butterfly',
+                'ბეჭედი': 'ring', 'მზე': 'sun', 'მთვარე': 'moon', 'ხე': 'tree', 'მთა': 'mountain',
+                'ზღვა': 'wave', 'ლენტი': 'ribbon', 'მედალი': 'medal', 'ბეჭდვა': 'print', 'კალამი': 'pen',
+                'ისარი': 'arrow', 'გეომეტრია': 'geometry', 'კატა': 'cat', 'ძაღლი': 'dog', 'ლომი': 'lion',
+                'არწივი': 'eagle', 'ღვინო': 'wine', 'ნამცხვარი': 'cake', 'საჩუქარი': 'gift',
+                'სახლი': 'home', 'საათი': 'clock', 'კომპასი': 'compass', 'გასაღები': 'key',
+                'ბრილიანტი': 'diamond', 'ტალღა': 'wave', 'ორნამენტი': 'ornament', 'დაფნა': 'laurel'
+            };
+
+            const QUICK_SEARCH_CHIPS = [
+                'flower', 'crown', 'ornament', 'laurel', 'star', 'frame',
+                'ribbon', 'leaf', 'trophy', 'sparkle', 'music', 'coffee'
+            ];
+
+            const SVG_CATEGORIES = [
+                { id: 'all', label: 'ყველა' },
+                { id: 'ornaments', label: 'ორნამენტები' },
+                { id: 'geometry', label: 'გეომეტრია' },
+                { id: 'nature', label: 'ბუნება' },
+                { id: 'emblems', label: 'ემბლემები' }
+            ];
+
+            const SVG_LIBRARY = [
+                // ORNAMENTS (8)
+                { id: 'orn-flourish', cat: 'ornaments', name: 'კლასიკური ორნამენტი', w: 240, svg: '<svg viewBox="0 0 300 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 20 H112"/><path d="M188 20 H290"/><path d="M112 20 C126 6, 138 6, 150 20 C162 34, 174 34, 188 20"/><path d="M112 20 C126 34, 138 34, 150 20 C162 6, 174 6, 188 20"/><circle cx="150" cy="20" r="3.5" fill="currentColor"/></svg>' },
+                { id: 'orn-filigree', cat: 'ornaments', name: 'ფილიგრანის გამყოფი', w: 250, svg: '<svg viewBox="0 0 300 36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 18 H100 Q125 4, 150 18 Q175 32, 200 18 H288"/><path d="M100 18 Q125 32, 150 18 Q175 4, 200 18"/><polygon points="150 11 157 18 150 25 143 18" fill="currentColor"/></svg>' },
+                { id: 'orn-diamond-div', cat: 'ornaments', name: 'რომბის ხაზი', w: 230, svg: '<svg viewBox="0 0 300 28" fill="currentColor"><rect x="10" y="13" width="116" height="2" rx="1"/><rect x="174" y="13" width="116" height="2" rx="1"/><polygon points="150 3 162 14 150 25 138 14"/><polygon points="130 9 135 14 130 19 125 14"/><polygon points="170 9 175 14 170 19 165 14"/></svg>' },
+                { id: 'orn-laurel', cat: 'ornaments', name: 'დაფნის გვირგვინი', w: 130, svg: '<svg viewBox="0 0 120 72" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M60 62 C34 56, 18 36, 20 12"/><path d="M60 62 C86 56, 102 36, 100 12"/><path d="M26 44 L14 40 M32 32 L18 26 M42 52 L30 54 M22 20 L12 12"/><path d="M94 44 L106 40 M88 32 L102 26 M78 52 L90 54 M98 20 L108 12"/><polygon points="60 12 63 20 72 20 65 25 68 33 60 28 52 33 55 25 48 20 57 20" fill="currentColor"/></svg>' },
+                { id: 'orn-corner', cat: 'ornaments', name: 'კუთხის ჩარჩო', w: 95, svg: '<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 72 V14 C8 10 10 8 14 8 H72"/><path d="M18 62 V22 C18 19 19 18 22 18 H62"/><circle cx="13" cy="13" r="2.5" fill="currentColor"/></svg>' },
+                { id: 'orn-frame', cat: 'ornaments', name: 'სათაურის ჩარჩო', w: 220, svg: '<svg viewBox="0 0 260 72" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="244" height="56" rx="4"/><rect x="14" y="14" width="232" height="44" rx="2" stroke-width="1"/></svg>' },
+                { id: 'orn-stars', cat: 'ornaments', name: 'ვარსკვლავის გამყოფი', w: 220, svg: '<svg viewBox="0 0 300 32" fill="currentColor"><rect x="10" y="15" width="95" height="1.8"/><rect x="195" y="15" width="95" height="1.8"/><polygon points="150 4 153 12 162 12 155 17 157 25 150 20 143 25 145 17 138 12 147 12"/></svg>' },
+                { id: 'orn-arch', cat: 'ornaments', name: 'თაღოვანი ორნამენტი', w: 190, svg: '<svg viewBox="0 0 200 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 36 Q100 2, 186 36"/><path d="M38 36 Q100 14, 162 36"/><circle cx="100" cy="12" r="3" fill="currentColor"/></svg>' },
+
+                // GEOMETRY (8)
+                { id: 'geo-hex', cat: 'geometry', name: 'ექვსკუთხედი', w: 90, svg: '<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><polygon points="40 6 70 23 70 57 40 74 10 57 10 23"/><polygon points="40 16 61 28 61 52 40 64 19 52 19 28" stroke-width="1"/></svg>' },
+                { id: 'geo-diamond', cat: 'geometry', name: 'ორმაგი რომბი', w: 90, svg: '<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="40 6 74 40 40 74 6 40"/><polygon points="40 16 64 40 40 64 16 40" stroke-width="1.2"/></svg>' },
+                { id: 'geo-star8', cat: 'geometry', name: 'რვაქიმიანი ვარსკვლავი', w: 85, svg: '<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="2"><polygon points="40 5 49 28 75 40 49 52 40 75 31 52 5 40 31 28"/><circle cx="40" cy="40" r="5" fill="currentColor"/></svg>' },
+                { id: 'geo-sunburst', cat: 'geometry', name: 'სხივების წრე', w: 95, svg: '<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="40" cy="40" r="10"/><line x1="40" y1="6" x2="40" y2="24"/><line x1="40" y1="56" x2="40" y2="74"/><line x1="6" y1="40" x2="24" y2="40"/><line x1="56" y1="40" x2="74" y2="40"/><line x1="16" y1="16" x2="28" y2="28"/><line x1="52" y1="52" x2="64" y2="64"/><line x1="64" y1="16" x2="52" y2="28"/><line x1="28" y1="52" x2="16" y2="64"/></svg>' },
+                { id: 'geo-rings', cat: 'geometry', name: 'ორმაგი რგოლი', w: 95, svg: '<svg viewBox="0 0 80 80" fill="none" stroke="currentColor"><circle cx="40" cy="40" r="34" stroke-width="2.4"/><circle cx="40" cy="40" r="27" stroke-width="1" stroke-dasharray="4 3"/></svg>' },
+                { id: 'geo-lines', cat: 'geometry', name: 'აბსტრაქტული ხაზები', w: 160, svg: '<svg viewBox="0 0 180 40" fill="none" stroke="currentColor" stroke-width="2"><line x1="10" y1="10" x2="170" y2="10"/><line x1="30" y1="20" x2="150" y2="20" stroke-width="1.4"/><line x1="55" y1="30" x2="125" y2="30" stroke-width="1"/></svg>' },
+                { id: 'geo-grid', cat: 'geometry', name: 'გეომეტრიული ბადე', w: 90, svg: '<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="10" y="10" width="60" height="60"/><line x1="30" y1="10" x2="30" y2="70"/><line x1="50" y1="10" x2="50" y2="70"/><line x1="10" y1="30" x2="70" y2="30"/><line x1="10" y1="50" x2="70" y2="50"/></svg>' },
+                { id: 'geo-arch', cat: 'geometry', name: 'თაღის ჩარჩო', w: 95, svg: '<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 92 V40 A28 28 0 0 1 68 40 V92 Z"/><path d="M19 86 V41 A21 21 0 0 1 61 41 V86 Z" stroke-width="1"/></svg>' },
+
+                // NATURE (8)
+                { id: 'nat-branch', cat: 'nature', name: 'ბოტანიკური ტოტი', w: 110, svg: '<svg viewBox="0 0 100 60" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 50 Q45 38, 90 12"/><path d="M35 42 C28 30, 34 20, 44 26"/><path d="M55 32 C48 20, 56 12, 64 18"/><path d="M44 40 C54 46, 62 42, 62 34"/></svg>' },
+                { id: 'nat-olive', cat: 'nature', name: 'ზეთისხილის ფოთოლი', w: 80, svg: '<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 64 C16 32, 36 14, 66 14 C66 44, 48 64, 16 64 Z"/><path d="M16 64 L64 16"/></svg>' },
+                { id: 'nat-flower', cat: 'nature', name: 'ყვავილი', w: 90, svg: '<svg viewBox="0 0 100 70" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M50 10 C62 25, 62 45, 50 58 C38 45, 38 25, 50 10 Z"/><path d="M50 58 C32 52, 22 36, 26 20 C38 26, 46 40, 50 58 Z"/><path d="M50 58 C68 52, 78 36, 74 20 C62 26, 54 40, 50 58 Z"/></svg>' },
+                { id: 'nat-wheat', cat: 'nature', name: 'თავთავი', w: 65, svg: '<svg viewBox="0 0 60 100" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="30" y1="92" x2="30" y2="14"/><path d="M30 68 C16 62, 16 50, 30 54"/><path d="M30 52 C16 46, 16 34, 30 38"/><path d="M30 36 C16 30, 16 18, 30 22"/><path d="M30 68 C44 62, 44 50, 30 54"/><path d="M30 52 C44 46, 44 34, 30 38"/><path d="M30 36 C44 30, 44 18, 30 22"/></svg>' },
+                { id: 'nat-pine', cat: 'nature', name: 'ფიჭვის ხე', w: 70, svg: '<svg viewBox="0 0 80 90" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><polygon points="40 10 22 36 58 36"/><polygon points="40 28 16 58 64 58"/><polygon points="40 48 12 76 68 76"/><line x1="40" y1="76" x2="40" y2="86" stroke-width="3"/></svg>' },
+                { id: 'nat-sun', cat: 'nature', name: 'მზე', w: 80, svg: '<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="40" cy="40" r="14"/><line x1="40" y1="8" x2="40" y2="18"/><line x1="40" y1="62" x2="40" y2="72"/><line x1="8" y1="40" x2="18" y2="40"/><line x1="62" y1="40" x2="72" y2="40"/></svg>' },
+                { id: 'nat-moon', cat: 'nature', name: 'ნახევარმთვარე', w: 72, svg: '<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M52 14 A28 28 0 1 0 66 56 A22 22 0 1 1 52 14 Z"/></svg>' },
+                { id: 'nat-waves', cat: 'nature', name: 'ტალღები', w: 180, svg: '<svg viewBox="0 0 200 36" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 12 Q30 2, 50 12 T90 12 T130 12 T170 12 T190 12"/><path d="M10 24 Q30 14, 50 24 T90 24 T130 24 T170 24 T190 24"/></svg>' },
+
+                // EMBLEMS (8)
+                { id: 'emb-crown', cat: 'emblems', name: 'გვირგვინი', w: 85, svg: '<svg viewBox="0 0 80 60" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M10 46 L16 18 L30 32 L40 12 L50 32 L64 18 L70 46 Z"/><line x1="12" y1="53" x2="68" y2="53" stroke-linecap="round"/></svg>' },
+                { id: 'emb-seal', cat: 'emblems', name: 'ბეჭედი', w: 90, svg: '<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="2"><path d="M40 5 L47 12 L57 9 L61 18 L71 19 L70 29 L77 36 L72 45 L75 55 L66 60 L65 70 L55 70 L48 77 L40 72 L32 77 L25 70 L15 70 L14 60 L5 55 L8 45 L3 36 L10 29 L9 19 L19 18 L23 9 L33 12 Z"/><circle cx="40" cy="40" r="22" stroke-width="1.3"/><polyline points="30 41 37 48 52 33" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+                { id: 'emb-ribbon', cat: 'emblems', name: 'ლენტის ბანერი', w: 200, svg: '<svg viewBox="0 0 240 60" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M45 12 H195 V42 H45 Z"/><path d="M45 20 H15 L25 32 L15 44 H55 V42"/><path d="M195 20 H225 L215 32 L225 44 H185 V42"/></svg>' },
+                { id: 'emb-trophy', cat: 'emblems', name: 'თასი', w: 72, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>' },
+                { id: 'emb-quill', cat: 'emblems', name: 'კალამი', w: 75, svg: '<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M64 14 C44 14, 24 30, 18 54 L14 66 L26 62 C50 56, 66 36, 64 14 Z"/><path d="M14 66 L54 26"/></svg>' },
+                { id: 'emb-compass', cat: 'emblems', name: 'კომპასი', w: 85, svg: '<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="2"><circle cx="40" cy="40" r="32"/><polygon points="40 12 46 34 68 40 46 46 40 68 34 46 12 40 34 34"/><circle cx="40" cy="40" r="4" fill="currentColor"/></svg>' },
+                { id: 'emb-shield', cat: 'emblems', name: 'ფარი', w: 76, svg: '<svg viewBox="0 0 80 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M40 6 L70 18 V44 C70 64 56 76 40 84 C24 76 10 64 10 44 V18 Z"/><path d="M40 16 V74 M18 42 H62" stroke-width="1.2"/></svg>' },
+                { id: 'emb-gem', cat: 'emblems', name: 'ბრილიანტი', w: 76, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></svg>' }
+            ];
+
+            /* =========================================================
+               5. APPLICATION STATE (STARTS COMPLETELY EMPTY)
+               ========================================================= */
+            let uid = 1;
+            const genId = () => `el_${Date.now()}_${uid++}`;
+
+            const state = {
+                selectedId: null,
+                activeTab: 'text',
+                activeSvgSubTab: 'online',
+                activeSvgCat: 'all',
+                onlineSearch: {
+                    query: 'crown',
+                    style: 'all',
+                    results: [],
+                    total: 0,
+                    start: 0,
+                    loading: false,
+                    error: '',
+                    initialized: false
+                },
+                showGrid: false,
+                zoom: 0.72,
+                page: {
+                    paddingMm: 16,
+                    vAlign: 'flex-start',
+                    bgColor: '#ffffff',
+                    frame: 'none',
+                    frameColor: '#1e293b'
+                },
+                blocks: []
+            };
+
+            /* =========================================================
+               6. DOM REFERENCES
+               ========================================================= */
+            const els = {
+                a4Sheet: document.getElementById('a4-sheet'),
+                frameLayer: document.getElementById('page-frame-layer'),
+                freeBackLayer: document.getElementById('page-free-back-layer'),
+                flowLayer: document.getElementById('page-flow-layer'),
+                freeFrontLayer: document.getElementById('page-free-front-layer'),
+                gridOverlay: document.getElementById('page-grid-overlay'),
+                snapV: document.getElementById('snap-v'),
+                snapH: document.getElementById('snap-h'),
+                scaleWrapper: document.getElementById('sheet-scale-wrapper'),
+                viewport: document.getElementById('preview-viewport'),
+                zoomLabel: document.getElementById('zoom-label'),
+                textList: document.getElementById('text-blocks-list'),
+                listList: document.getElementById('list-blocks-list'),
+                svgInspector: document.getElementById('svg-inspector-wrap'),
+                svgCatTabs: document.getElementById('svg-category-tabs'),
+                svgGrid: document.getElementById('svg-library-grid'),
+                onlineQuery: document.getElementById('online-svg-query'),
+                onlineStyle: document.getElementById('online-svg-style'),
+                onlineStatus: document.getElementById('online-svg-status'),
+                onlineChips: document.getElementById('online-svg-chips'),
+                onlineResults: document.getElementById('online-svg-results'),
+                onlineLoadMore: document.getElementById('btn-online-load-more'),
+                addedSvgsSection: document.getElementById('added-svgs-section'),
+                addedSvgsList: document.getElementById('added-svgs-list'),
+                confirmModal: document.getElementById('confirm-modal'),
+                toastContainer: document.getElementById('toast-container')
+            };
+
+            /* =========================================================
+               7. UTILITIES
+               ========================================================= */
+            function showToast(msg) {
+                const t = document.createElement('div');
+                t.className = 'bg-slate-900 text-white text-xs font-medium px-3.5 py-2.5 rounded-lg shadow-lg transition-opacity duration-200';
+                t.textContent = msg;
+                els.toastContainer.appendChild(t);
+                setTimeout(() => {
+                    t.style.opacity = '0';
+                    setTimeout(() => t.remove(), 220);
+                }, 2000);
+            }
+
+            function hexToRgba(hex, alphaPct) {
+                const clean = (hex || '#ffffff').replace('#', '');
+                const r = parseInt(clean.substring(0, 2), 16) || 255;
+                const g = parseInt(clean.substring(2, 4), 16) || 255;
+                const b = parseInt(clean.substring(4, 6), 16) || 255;
+                return `rgba(${r}, ${g}, ${b}, ${(alphaPct ?? 100) / 100})`;
+            }
+
+            function escapeHtml(str) {
+                return (str || '').replace(/[&<>"']/g, m => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                }[m]));
+            }
+
+            function sanitizeSvg(raw) {
+                const trimmed = (raw || '').trim();
+                if (!trimmed.toLowerCase().includes('<svg')) return null;
+                const clean = trimmed
+                    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+                    .replace(/\son\w+="[^"]*"/gi, '');
+                try {
+                    const doc = new DOMParser().parseFromString(clean, 'image/svg+xml');
+                    const svg = doc.querySelector('svg');
+                    if (!svg) return null;
+                    if (!svg.getAttribute('viewBox')) {
+                        const w = parseFloat(svg.getAttribute('width')) || 24;
+                        const h = parseFloat(svg.getAttribute('height')) || 24;
+                        svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+                    }
+                    svg.setAttribute('width', '100%');
+                    svg.setAttribute('height', '100%');
+                    return new XMLSerializer().serializeToString(svg);
+                } catch {
+                    return clean;
+                }
+            }
+
+            function getSelectedBlock() {
+                return state.blocks.find(b => b.id === state.selectedId) || null;
+            }
+
+            /* =========================================================
+               8. FACTORIES
+               ========================================================= */
+            function createTextBlock() {
+                return {
+                    id: genId(),
+                    type: 'text',
+                    content: '',
+                    fontFamily: "'Montserrat', sans-serif",
+                    fontSize: 24,
+                    fontWeight: '700',
+                    italic: false,
+                    underline: false,
+                    uppercase: false,
+                    color: '#0f172a',
+                    align: 'center',
+                    marginTop: 10,
+                    marginBottom: 10,
+                    lineHeight: 1.35,
+                    letterSpacing: 0.5,
+                    placement: 'flow',
+                    x: 50,
+                    y: 50,
+                    width: 70,
+                    rotation: 0
+                };
+            }
+
+            function createListBlock() {
+                return {
+                    id: genId(),
+                    type: 'list',
+                    title: '',
+                    items: [''],
+                    boxStyle: 'solid',
+                    bgColor: '#ffffff',
+                    borderColor: '#cbd5e1',
+                    borderWidth: 2,
+                    borderRadius: 10,
+                    padding: 16,
+                    columns: 1,
+                    marker: 'circle',
+                    markerColor: '#4f46e5',
+                    fontFamily: "'Montserrat', sans-serif",
+                    fontWeight: '500',
+                    fontSize: 13,
+                    color: '#1e293b',
+                    itemSpacing: 8,
+                    placement: 'free',
+                    width: 44,
+                    x: 50,
+                    y: 50,
+                    rotation: 0,
+                    marginTop: 10,
+                    marginBottom: 12
+                };
+            }
+
+            function createSvgBlock(name, svgMarkup, defaultW = 100, useSolidColor = true) {
+                return {
+                    id: genId(),
+                    type: 'svg',
+                    name: name || 'SVG ელემენტი',
+                    svgMarkup,
+                    useSolidColor,
+                    placement: 'free',
+                    layer: 'front',
+                    zOrder: state.blocks.length + 1,
+                    x: 50,
+                    y: 50,
+                    width: defaultW,
+                    color: '#1e293b',
+                    opacity: 100,
+                    rotation: 0,
+                    flipH: false,
+                    flipV: false
+                };
+            }
+
+            /* =========================================================
+               9. RENDER PAGE FRAME & LIVE PREVIEW
+               ========================================================= */
+            function renderPageFrame() {
+                const { frame, frameColor } = state.page;
+                if (frame === 'none') {
+                    els.frameLayer.innerHTML = '';
+                    return;
+                }
+                let svg = '';
+                if (frame === 'thin') {
+                    svg = `<svg class="w-full h-full" viewBox="0 0 297 210" preserveAspectRatio="none" fill="none" stroke="${frameColor}"><rect x="8" y="8" width="281" height="194" stroke-width="0.7"/></svg>`;
+                } else if (frame === 'double') {
+                    svg = `<svg class="w-full h-full" viewBox="0 0 297 210" preserveAspectRatio="none" fill="none" stroke="${frameColor}"><rect x="7" y="7" width="283" height="196" stroke-width="1"/><rect x="10.5" y="10.5" width="276" height="189" stroke-width="0.4"/></svg>`;
+                } else if (frame === 'dashed') {
+                    svg = `<svg class="w-full h-full" viewBox="0 0 297 210" preserveAspectRatio="none" fill="none" stroke="${frameColor}"><rect x="8" y="8" width="281" height="194" stroke-width="0.8" stroke-dasharray="3 2"/></svg>`;
+                } else if (frame === 'ornamental') {
+                    svg = `<svg class="w-full h-full" viewBox="0 0 297 210" preserveAspectRatio="none" fill="none" stroke="${frameColor}"><rect x="10" y="10" width="277" height="190" stroke-width="0.45"/><path d="M6 26 V6 H26 M271 6 H291 V26 M291 184 V204 H271 M26 204 H6 V184" stroke-width="1.3"/><circle cx="12" cy="12" r="1.2" fill="${frameColor}"/><circle cx="285" cy="12" r="1.2" fill="${frameColor}"/><circle cx="285" cy="198" r="1.2" fill="${frameColor}"/><circle cx="12" cy="198" r="1.2" fill="${frameColor}"/></svg>`;
+                }
+                els.frameLayer.innerHTML = svg;
+            }
+
+            function renderPreview() {
+                els.a4Sheet.style.backgroundColor = state.page.bgColor;
+                els.flowLayer.style.padding = `${state.page.paddingMm}mm`;
+                els.flowLayer.style.justifyContent = state.page.vAlign;
+                els.gridOverlay.classList.toggle('hidden', !state.showGrid);
+                renderPageFrame();
+
+                els.freeBackLayer.innerHTML = '';
+                els.flowLayer.innerHTML = '';
+                els.freeFrontLayer.innerHTML = '';
+
+                state.blocks.forEach(block => {
+                    const isSelected = block.id === state.selectedId;
+
+                    if (block.type === 'text') {
+                        const isFree = block.placement === 'free';
+                        const el = document.createElement('div');
+                        el.className = `preview-block ${isFree ? 'preview-free-item' : ''} ${isSelected ? 'selected' : ''}`;
+                        el.style.fontFamily = block.fontFamily;
+                        el.style.fontSize = `${block.fontSize}px`;
+                        el.style.fontWeight = block.fontWeight;
+                        el.style.fontStyle = block.italic ? 'italic' : 'normal';
+                        el.style.textDecoration = block.underline ? 'underline' : 'none';
+                        el.style.textTransform = block.uppercase ? 'uppercase' : 'none';
+                        el.style.color = block.color;
+                        el.style.textAlign = block.align;
+                        el.style.lineHeight = block.lineHeight;
+                        el.style.letterSpacing = `${block.letterSpacing}px`;
+                        el.style.whiteSpace = 'pre-wrap';
+                        el.style.wordBreak = 'break-word';
+                        el.textContent = block.content || ' ';
+
+                        if (isFree) {
+                            el.style.left = `${block.x}%`;
+                            el.style.top = `${block.y}%`;
+                            el.style.width = `${block.width}%`;
+                            el.style.transform = `translate(-50%, -50%) rotate(${block.rotation || 0}deg)`;
+                            attachFreeInteractions(el, block, isSelected, true);
+                            els.freeFrontLayer.appendChild(el);
+                        } else {
+                            el.style.marginTop = `${block.marginTop}px`;
+                            el.style.marginBottom = `${block.marginBottom}px`;
+                            el.addEventListener('click', e => {
+                                e.stopPropagation();
+                                selectFromPreview(block.id);
+                            });
+                            els.flowLayer.appendChild(el);
+                        }
+                    } else if (block.type === 'list') {
+                        const isFree = block.placement === 'free';
+                        const outer = document.createElement('div');
+                        outer.className = `preview-block ${isFree ? 'preview-free-item' : ''} ${isSelected ? 'selected' : ''}`;
+
+                        if (isFree) {
+                            outer.style.left = `${block.x}%`;
+                            outer.style.top = `${block.y}%`;
+                            outer.style.width = `${block.width}%`;
+                            outer.style.transform = `translate(-50%, -50%) rotate(${block.rotation || 0}deg)`;
+                        } else {
+                            outer.style.width = `${block.width}%`;
+                            outer.style.marginTop = `${block.marginTop}px`;
+                            outer.style.marginBottom = `${block.marginBottom}px`;
+                            outer.style.marginLeft = 'auto';
+                            outer.style.marginRight = 'auto';
+                        }
+
+                        outer.appendChild(buildListBoxDOM(block));
+
+                        if (isFree) {
+                            attachFreeInteractions(outer, block, isSelected, true);
+                            els.freeFrontLayer.appendChild(outer);
+                        } else {
+                            outer.addEventListener('click', e => {
+                                e.stopPropagation();
+                                selectFromPreview(block.id);
+                            });
+                            els.flowLayer.appendChild(outer);
+                        }
+                    } else if (block.type === 'svg') {
+                        const wrapper = document.createElement('div');
+                        wrapper.className = `preview-block preview-free-item ${isSelected ? 'selected' : ''}`;
+                        wrapper.style.left = `${block.x}%`;
+                        wrapper.style.top = `${block.y}%`;
+                        wrapper.style.zIndex = block.zOrder || 1;
+                        wrapper.style.transform = `translate(-50%, -50%) rotate(${block.rotation}deg)`;
+
+                        const scaleX = block.flipH ? -1 : 1;
+                        const scaleY = block.flipV ? -1 : 1;
+
+                        const inner = document.createElement('div');
+                        inner.className = block.useSolidColor !== false ? 'svg-recolor' : '';
+                        inner.style.width = `${block.width}px`;
+                        inner.style.color = block.color;
+                        inner.style.opacity = block.opacity / 100;
+                        inner.style.lineHeight = '0';
+                        inner.style.transform = `scale(${scaleX}, ${scaleY})`;
+                        inner.innerHTML = block.svgMarkup;
+
+                        const svgEl = inner.querySelector('svg');
+                        if (svgEl) {
+                            svgEl.style.width = '100%';
+                            svgEl.style.height = 'auto';
+                            svgEl.style.display = 'block';
+                        }
+
+                        wrapper.appendChild(inner);
+                        attachFreeInteractions(wrapper, block, isSelected, false);
+                        (block.layer === 'back' ? els.freeBackLayer : els.freeFrontLayer).appendChild(wrapper);
+                    }
+                });
+            }
+
+            /* --- BUILD LIST BOX WITH 9 DISTINCT DESIGNS --- */
+            function buildListBoxDOM(block) {
+                const box = document.createElement('div');
+                const bg = block.bgColor || '#ffffff';
+                const bw = block.borderWidth || 2;
+                const bc = block.borderColor || '#cbd5e1';
+                const br = block.borderRadius || 0;
+                const pad = block.padding ?? 16;
+
+                box.style.fontFamily = block.fontFamily;
+                box.style.fontWeight = block.fontWeight;
+                box.style.fontSize = `${block.fontSize}px`;
+                box.style.color = block.color;
+                box.style.borderRadius = `${br}px`;
+                box.style.overflow = block.boxStyle === 'banner' ? 'hidden' : 'visible';
+
+                if (block.boxStyle === 'solid') {
+                    box.style.backgroundColor = bg;
+                    box.style.border = `${bw}px solid ${bc}`;
+                    box.style.padding = `${pad}px`;
+                } else if (block.boxStyle === 'double') {
+                    box.style.backgroundColor = bg;
+                    box.style.border = `${Math.max(3, bw + 2)}px double ${bc}`;
+                    box.style.outline = `1px solid ${bc}`;
+                    box.style.outlineOffset = '-6px';
+                    box.style.padding = `${pad + 4}px`;
+                } else if (block.boxStyle === 'shadow') {
+                    box.style.backgroundColor = bg;
+                    box.style.border = `1px solid ${hexToRgba(bc, 35)}`;
+                    box.style.boxShadow = '0 10px 28px -6px rgba(15, 23, 42, 0.16), 0 4px 10px -4px rgba(15, 23, 42, 0.08)';
+                    box.style.padding = `${pad}px`;
+                } else if (block.boxStyle === 'corners') {
+                    box.className = 'list-box-corners';
+                    box.style.backgroundColor = bg;
+                    box.style.padding = `${pad}px`;
+                    ['tl', 'tr', 'bl', 'br'].forEach(pos => {
+                        const c = document.createElement('span');
+                        c.className = `corner-acc corner-${pos}`;
+                        c.style.borderColor = bc;
+                        c.style.borderWidth = `${bw}px`;
+                        box.appendChild(c);
+                    });
+                } else if (block.boxStyle === 'banner') {
+                    box.style.backgroundColor = bg;
+                    box.style.border = `${bw}px solid ${bc}`;
+                    box.style.padding = '0';
+                } else if (block.boxStyle === 'dashed') {
+                    box.style.backgroundColor = bg;
+                    box.style.border = `${bw}px dashed ${bc}`;
+                    box.style.padding = `${pad}px`;
+                } else if (block.boxStyle === 'cells') {
+                    box.style.backgroundColor = 'transparent';
+                    box.style.padding = '2px';
+                } else if (block.boxStyle === 'striped') {
+                    box.style.backgroundColor = bg;
+                    box.style.border = `${bw}px solid ${bc}`;
+                    box.style.padding = `${pad}px`;
+                } else {
+                    box.style.backgroundColor = 'transparent';
+                    box.style.padding = `${Math.min(pad, 8)}px`;
+                }
+
+                if (block.title && block.title.trim() !== '') {
+                    const titleEl = document.createElement('div');
+                    titleEl.textContent = block.title;
+                    titleEl.style.fontWeight = '700';
+                    titleEl.style.letterSpacing = '0.8px';
+                    titleEl.style.textAlign = 'center';
+
+                    if (block.boxStyle === 'banner') {
+                        titleEl.style.backgroundColor = bc;
+                        titleEl.style.color = '#ffffff';
+                        titleEl.style.padding = `${Math.max(8, Math.round(pad * 0.65))}px ${pad}px`;
+                        titleEl.style.fontSize = `${Math.round(block.fontSize * 1.05)}px`;
+                    } else {
+                        titleEl.style.marginBottom = '10px';
+                        titleEl.style.fontSize = `${Math.round(block.fontSize * 1.1)}px`;
+                        titleEl.style.color = block.color;
+                    }
+                    box.appendChild(titleEl);
+                }
+
+                const grid = document.createElement('div');
+                grid.style.display = 'grid';
+                grid.style.gridTemplateColumns = `repeat(${block.columns || 1}, minmax(0, 1fr))`;
+                grid.style.columnGap = '16px';
+                grid.style.rowGap = block.boxStyle === 'striped' ? '0px' : `${block.itemSpacing}px`;
+                if (block.boxStyle === 'banner') {
+                    grid.style.padding = `${pad}px`;
+                }
+
+                block.items.forEach((itemText, idx) => {
+                    const row = document.createElement('div');
+                    row.style.display = 'flex';
+                    row.style.alignItems = 'flex-start';
+                    row.style.gap = '8px';
+
+                    if (block.boxStyle === 'cells') {
+                        row.style.backgroundColor = bg;
+                        row.style.border = `${bw}px solid ${bc}`;
+                        row.style.borderRadius = `${br}px`;
+                        row.style.padding = `${Math.max(6, Math.round(pad * 0.6))}px ${Math.max(10, Math.round(pad * 0.85))}px`;
+                    } else if (block.boxStyle === 'striped') {
+                        row.style.padding = `${Math.max(5, Math.round(block.itemSpacing * 0.7))}px 8px`;
+                        if (idx % 2 === 1) {
+                            row.style.backgroundColor = hexToRgba(bc, 10);
+                        }
+                        if (idx < block.items.length - 1) {
+                            row.style.borderBottom = `1px solid ${hexToRgba(bc, 25)}`;
+                        }
+                    }
+
+                    const mSpan = document.createElement('span');
+                    mSpan.style.color = block.markerColor;
+                    mSpan.style.flexShrink = '0';
+                    mSpan.style.display = 'inline-flex';
+                    mSpan.style.alignItems = 'center';
+                    mSpan.style.justifyContent = 'center';
+                    mSpan.style.marginTop = '3px';
+
+                    if (block.marker === 'number') {
+                        mSpan.style.fontWeight = '700';
+                        mSpan.style.marginTop = '0';
+                        mSpan.textContent = `${idx + 1}.`;
+                    } else {
+                        const sz = Math.max(11, Math.round(block.fontSize * 0.9));
+                        mSpan.style.width = `${sz}px`;
+                        mSpan.style.height = `${sz}px`;
+                        mSpan.innerHTML = LIST_MARKERS[block.marker]?.svg || LIST_MARKERS.circle.svg;
+                    }
+                    row.appendChild(mSpan);
+
+                    const tSpan = document.createElement('span');
+                    tSpan.style.lineHeight = '1.45';
+                    tSpan.textContent = itemText;
+                    row.appendChild(tSpan);
+
+                    grid.appendChild(row);
+                });
+
+                box.appendChild(grid);
+                return box;
+            }
+
+            /* =========================================================
+               10. DIRECT CANVAS INTERACTIONS (DRAG, RESIZE, ROTATE)
+               ========================================================= */
+            function attachFreeInteractions(element, block, isSelected, isPctWidth) {
+                if (isSelected) {
+                    const resizeHandle = document.createElement('div');
+                    resizeHandle.className = 'canvas-handle-resize';
+                    resizeHandle.title = 'ზომის შეცვლა';
+                    element.appendChild(resizeHandle);
+
+                    const rotateHandle = document.createElement('div');
+                    rotateHandle.className = 'canvas-handle-rotate';
+                    rotateHandle.title = 'ბრუნვა';
+                    rotateHandle.innerHTML = IC.rotate;
+                    element.appendChild(rotateHandle);
+
+                    resizeHandle.addEventListener('mousedown', (e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        const startX = e.clientX;
+                        const origW = block.width;
+                        const sheetW = els.a4Sheet.getBoundingClientRect().width;
+
+                        const onMove = (ev) => {
+                            const dx = ev.clientX - startX;
+                            if (isPctWidth) {
+                                const deltaPct = (dx / sheetW) * 100 * 2;
+                                block.width = Math.round(Math.min(96, Math.max(18, origW + deltaPct)));
+                                element.style.width = `${block.width}%`;
+                            } else {
+                                const deltaPx = (dx / state.zoom) * 1.5;
+                                block.width = Math.round(Math.min(800, Math.max(24, origW + deltaPx)));
+                                const inner = element.firstElementChild;
+                                if (inner) inner.style.width = `${block.width}px`;
+                            }
+                            syncLiveSliders(block);
+                        };
+                        const onUp = () => {
+                            window.removeEventListener('mousemove', onMove);
+                            window.removeEventListener('mouseup', onUp);
+                        };
+                        window.addEventListener('mousemove', onMove);
+                        window.addEventListener('mouseup', onUp);
+                    });
+
+                    rotateHandle.addEventListener('mousedown', (e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        const rect = element.getBoundingClientRect();
+                        const cx = rect.left + rect.width / 2;
+                        const cy = rect.top + rect.height / 2;
+
+                        const onMove = (ev) => {
+                            const angle = Math.atan2(ev.clientY - cy, ev.clientX - cx) * (180 / Math.PI) + 90;
+                            let deg = Math.round(angle);
+                            if (deg > 180) deg -= 360;
+                            if (deg < -180) deg += 360;
+                            [0, 90, -90, 180, -180].forEach(s => {
+                                if (Math.abs(deg - s) < 4) deg = s;
+                            });
+                            block.rotation = deg;
+                            element.style.transform = `translate(-50%, -50%) rotate(${block.rotation}deg)`;
+                            syncLiveSliders(block);
+                        };
+                        const onUp = () => {
+                            window.removeEventListener('mousemove', onMove);
+                            window.removeEventListener('mouseup', onUp);
+                        };
+                        window.addEventListener('mousemove', onMove);
+                        window.addEventListener('mouseup', onUp);
+                    });
+                }
+
+                const onDragStart = (e) => {
+                    if (e.target.closest('.canvas-handle-resize') || e.target.closest('.canvas-handle-rotate')) return;
+                    e.stopPropagation();
+                    if (state.selectedId !== block.id) {
+                        selectFromPreview(block.id);
+                    }
+                    const pt = e.touches ? e.touches[0] : e;
+                    const startX = pt.clientX;
+                    const startY = pt.clientY;
+                    const origX = block.x;
+                    const origY = block.y;
+
+                    const onMove = (ev) => {
+                        if (ev.cancelable) ev.preventDefault();
+                        const p = ev.touches ? ev.touches[0] : ev;
+                        const rect = els.a4Sheet.getBoundingClientRect();
+                        let nx = origX + ((p.clientX - startX) / rect.width) * 100;
+                        let ny = origY + ((p.clientY - startY) / rect.height) * 100;
+
+                        let snappedX = false;
+                        let snappedY = false;
+                        if (Math.abs(nx - 50) < 1.5) { nx = 50; snappedX = true; }
+                        if (Math.abs(ny - 50) < 1.5) { ny = 50; snappedY = true; }
+
+                        els.snapV.style.display = snappedX ? 'block' : 'none';
+                        els.snapH.style.display = snappedY ? 'block' : 'none';
+
+                        block.x = Math.round(Math.min(98, Math.max(2, nx)) * 10) / 10;
+                        block.y = Math.round(Math.min(98, Math.max(2, ny)) * 10) / 10;
+
+                        element.style.left = `${block.x}%`;
+                        element.style.top = `${block.y}%`;
+                        syncLiveSliders(block);
+                    };
+
+                    const onUp = () => {
+                        els.snapV.style.display = 'none';
+                        els.snapH.style.display = 'none';
+                        window.removeEventListener('mousemove', onMove);
+                        window.removeEventListener('mouseup', onUp);
+                        window.removeEventListener('touchmove', onMove);
+                        window.removeEventListener('touchend', onUp);
+                    };
+
+                    window.addEventListener('mousemove', onMove);
+                    window.addEventListener('mouseup', onUp);
+                    window.addEventListener('touchmove', onMove, { passive: false });
+                    window.addEventListener('touchend', onUp);
+                };
+
+                element.addEventListener('mousedown', onDragStart);
+                element.addEventListener('touchstart', onDragStart, { passive: false });
+            }
+
+            function syncLiveSliders(block) {
+                const map = { x: '%', y: '%', width: block.type === 'svg' ? 'px' : '%', rotation: '°' };
+                Object.entries(map).forEach(([k, unit]) => {
+                    const inp = document.querySelector(`[data-live="${block.id}_${k}"]`);
+                    const lbl = document.querySelector(`[data-livelbl="${block.id}_${k}"]`);
+                    if (inp) inp.value = block[k];
+                    if (lbl) lbl.textContent = `${Math.round(block[k])}${unit}`;
+                });
+            }
+
+            function selectFromPreview(id) {
+                state.selectedId = id;
+                const blk = getSelectedBlock();
+                if (blk) switchTab(blk.type);
+                renderAll();
+            }
+
+            function buildNinePointSnap(block) {
+                const wrap = document.createElement('div');
+                wrap.className = 'space-y-1';
+                const lbl = document.createElement('label');
+                lbl.className = 'text-[10px] text-slate-500 block';
+                lbl.textContent = '9-წერტილიანი პოზიცია';
+                wrap.appendChild(lbl);
+
+                const grid = document.createElement('div');
+                grid.className = 'grid grid-cols-3 gap-1 w-28';
+                const points = [
+                    { x: 14, y: 16, t: 'ზედა მარცხენა' }, { x: 50, y: 16, t: 'ზედა ცენტრი' }, { x: 86, y: 16, t: 'ზედა მარჯვენა' },
+                    { x: 14, y: 50, t: 'შუა მარცხენა' }, { x: 50, y: 50, t: 'ცენტრი' }, { x: 86, y: 50, t: 'შუა მარჯვენა' },
+                    { x: 14, y: 84, t: 'ქვედა მარცხენა' }, { x: 50, y: 84, t: 'ქვედა ცენტრი' }, { x: 86, y: 84, t: 'ქვედა მარჯვენა' }
+                ];
+                points.forEach(pt => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.title = pt.t;
+                    btn.className = 'h-6 rounded border border-slate-200 bg-white hover:bg-indigo-600 hover:border-indigo-600 flex items-center justify-center group transition-colors';
+                    btn.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400 group-hover:bg-white"></span>';
+                    btn.addEventListener('click', () => {
+                        block.x = pt.x;
+                        block.y = pt.y;
+                        renderPreview();
+                        syncLiveSliders(block);
+                    });
+                    grid.appendChild(btn);
+                });
+                wrap.appendChild(grid);
+                return wrap;
+            }
+
+            /* =========================================================
+               11. SIDEBAR RENDERERS (TEXT, LIST, SVG)
+               ========================================================= */
+            function createAccordionCard(block, title, isSel, isFirst, isLast) {
+                const card = document.createElement('div');
+                card.className = `rounded-xl border transition-all ${
+                    isSel ? 'border-indigo-500 bg-white shadow-md ring-1 ring-indigo-500/20' : 'border-slate-200 bg-slate-50/70 hover:border-slate-300'
+                }`;
+                const header = document.createElement('div');
+                header.className = 'flex items-center justify-between px-3 py-2.5 cursor-pointer select-none';
+                header.innerHTML = `
+                    <span class="card-title-txt text-xs font-semibold text-slate-800 truncate pr-2">${escapeHtml(title)}</span>
+                    <div class="flex items-center gap-0.5 shrink-0">
+                        <button type="button" data-act="up" class="p-1 rounded hover:bg-slate-200 text-slate-500 disabled:opacity-30" ${isFirst ? 'disabled' : ''} title="ზემოთ">${IC.up}</button>
+                        <button type="button" data-act="down" class="p-1 rounded hover:bg-slate-200 text-slate-500 disabled:opacity-30" ${isLast ? 'disabled' : ''} title="ქვემოთ">${IC.down}</button>
+                        <button type="button" data-act="dup" class="p-1 rounded hover:bg-slate-200 text-slate-500" title="დუბლირება">${IC.copy}</button>
+                        <button type="button" data-act="del" class="p-1 rounded hover:bg-rose-100 text-rose-500" title="წაშლა">${IC.trash}</button>
+                    </div>
+                `;
+                header.addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-act]');
+                    if (btn) {
+                        e.stopPropagation();
+                        handleBlockAction(block.id, btn.dataset.act);
+                        return;
+                    }
+                    state.selectedId = isSel ? null : block.id;
+                    renderAll();
+                });
+                card.appendChild(header);
+                return card;
+            }
+
+            function renderTextTab() {
+                const textBlocks = state.blocks.filter(b => b.type === 'text');
+                els.textList.innerHTML = '';
+
+                if (textBlocks.length === 0) {
+                    els.textList.innerHTML = '<div class="text-center py-10 text-xs text-slate-400 border-2 border-dashed border-slate-200 rounded-xl">ტექსტები არ არის დამატებული</div>';
+                    return;
+                }
+
+                textBlocks.forEach((block, i) => {
+                    const isSel = block.id === state.selectedId;
+                    const card = createAccordionCard(block, (block.content || 'ტექსტი').split('\n')[0].slice(0, 28), isSel, i === 0, i === textBlocks.length - 1);
+
+                    if (isSel) {
+                        const body = document.createElement('div');
+                        body.className = 'px-3 pb-3 pt-2 border-t border-slate-100 space-y-3';
+
+                        const ta = document.createElement('textarea');
+                        ta.rows = 3;
+                        ta.value = block.content;
+                        ta.placeholder = '';
+                        ta.className = 'w-full text-sm p-2.5 border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 bg-slate-50/50 resize-y select-text';
+                        ta.style.textAlign = block.align;
+                        ta.addEventListener('input', () => {
+                            block.content = ta.value;
+                            renderPreview();
+                            const t = card.querySelector('.card-title-txt');
+                            if (t) t.textContent = (block.content || 'ტექსტი').split('\n')[0].slice(0, 28);
+                        });
+                        body.appendChild(ta);
+
+                        const r1 = document.createElement('div');
+                        r1.className = 'grid grid-cols-3 gap-2';
+                        r1.innerHTML = `
+                            <div class="col-span-2">
+                                <label class="text-[11px] text-slate-500 block mb-1">შრიფტი</label>
+                                <select data-f="fontFamily" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5">
+                                    ${FONT_OPTIONS.map(f => `<option value="${f.value}" ${block.fontFamily === f.value ? 'selected' : ''}>${f.label}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[11px] text-slate-500 block mb-1">ზომა</label>
+                                <input data-f="fontSize" type="number" min="10" max="120" value="${block.fontSize}" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5">
+                            </div>
+                        `;
+                        body.appendChild(r1);
+
+                        const isBold = parseInt(block.fontWeight, 10) >= 700;
+                        const r2 = document.createElement('div');
+                        r2.className = 'space-y-2';
+                        r2.innerHTML = `
+                            <div class="flex items-end gap-2">
+                                <div class="flex-1">
+                                    <label class="text-[11px] text-slate-500 block mb-1">სისქე</label>
+                                    <select data-f="fontWeight" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5">
+                                        ${WEIGHT_OPTIONS.map(w => `<option value="${w.v}" ${block.fontWeight === w.v ? 'selected' : ''}>${w.l}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-[11px] text-slate-500 block mb-1">ფერი</label>
+                                    <input data-f="color" type="color" value="${block.color}" class="w-8 h-8 rounded-lg border border-slate-200 cursor-pointer p-0.5 bg-white">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-7 gap-1">
+                                <button type="button" data-bold="1" class="py-1.5 text-xs font-extrabold rounded-lg border ${isBold ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200'}" title="მუქი">B</button>
+                                <button type="button" data-tog="italic" class="py-1.5 text-xs font-serif italic rounded-lg border ${block.italic ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200'}" title="დახრილი">I</button>
+                                <button type="button" data-tog="underline" class="py-1.5 text-xs underline rounded-lg border ${block.underline ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200'}" title="ხაზგასმული">U</button>
+                                <button type="button" data-tog="uppercase" class="py-1.5 text-[11px] font-bold rounded-lg border ${block.uppercase ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200'}" title="მთავრული">TT</button>
+                                <button type="button" data-align="center" class="flex items-center justify-center py-1.5 rounded-lg border ${block.align === 'center' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}" title="ცენტრი">${IC.alignC}</button>
+                                <button type="button" data-align="left" class="flex items-center justify-center py-1.5 rounded-lg border ${block.align === 'left' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}" title="მარცხნივ">${IC.alignL}</button>
+                                <button type="button" data-align="right" class="flex items-center justify-center py-1.5 rounded-lg border ${block.align === 'right' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}" title="მარჯვნივ">${IC.alignR}</button>
+                            </div>
+                        `;
+                        body.appendChild(r2);
+
+                        const r3 = document.createElement('div');
+                        r3.className = 'grid grid-cols-2 gap-2 pt-2 border-t border-slate-100';
+                        r3.innerHTML = `
+                            <div>
+                                <label class="text-[11px] text-slate-500 block mb-1">ზედა დაშორება</label>
+                                <input data-f="marginTop" type="number" min="0" max="200" value="${block.marginTop}" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5">
+                            </div>
+                            <div>
+                                <label class="text-[11px] text-slate-500 block mb-1">ქვედა დაშორება</label>
+                                <input data-f="marginBottom" type="number" min="0" max="200" value="${block.marginBottom}" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5">
+                            </div>
+                            <div>
+                                <label class="text-[11px] text-slate-500 block mb-1">ასოებს შორის</label>
+                                <input data-f="letterSpacing" type="number" step="0.5" min="-2" max="20" value="${block.letterSpacing}" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5">
+                            </div>
+                            <div>
+                                <label class="text-[11px] text-slate-500 block mb-1">ხაზის სიმაღლე</label>
+                                <input data-f="lineHeight" type="number" step="0.05" min="0.9" max="2.5" value="${block.lineHeight}" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5">
+                            </div>
+                        `;
+                        body.appendChild(r3);
+
+                        const pDiv = document.createElement('div');
+                        pDiv.className = 'pt-2 border-t border-slate-100 grid grid-cols-2 gap-1.5';
+                        pDiv.innerHTML = `
+                            <button type="button" data-mode="flow" class="py-1.5 text-[11px] font-semibold rounded-lg border ${block.placement !== 'free' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}">ნაკადში</button>
+                            <button type="button" data-mode="free" class="py-1.5 text-[11px] font-semibold rounded-lg border ${block.placement === 'free' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}">თავისუფალი</button>
+                        `;
+                        body.appendChild(pDiv);
+
+                        body.querySelectorAll('[data-f]').forEach(inp => {
+                            inp.addEventListener('input', () => {
+                                const f = inp.dataset.f;
+                                block[f] = inp.type === 'number' ? parseFloat(inp.value) || 0 : inp.value;
+                                renderPreview();
+                            });
+                        });
+                        body.querySelector('[data-bold]').addEventListener('click', () => {
+                            block.fontWeight = parseInt(block.fontWeight, 10) >= 700 ? '400' : '700';
+                            renderAll();
+                        });
+                        body.querySelectorAll('[data-tog]').forEach(b => {
+                            b.addEventListener('click', () => {
+                                block[b.dataset.tog] = !block[b.dataset.tog];
+                                renderAll();
+                            });
+                        });
+                        body.querySelectorAll('[data-align]').forEach(b => {
+                            b.addEventListener('click', () => {
+                                block.align = b.dataset.align;
+                                renderAll();
+                            });
+                        });
+                        body.querySelectorAll('[data-mode]').forEach(b => {
+                            b.addEventListener('click', () => {
+                                block.placement = b.dataset.mode;
+                                renderAll();
+                            });
+                        });
+
+                        card.appendChild(body);
+                    }
+                    els.textList.appendChild(card);
+                });
+            }
+
+            function renderListTab() {
+                const listBlocks = state.blocks.filter(b => b.type === 'list');
+                els.listList.innerHTML = '';
+
+                if (listBlocks.length === 0) {
+                    els.listList.innerHTML = '<div class="text-center py-10 text-xs text-slate-400 border-2 border-dashed border-slate-200 rounded-xl">სიები არ არის დამატებული</div>';
+                    return;
+                }
+
+                listBlocks.forEach((block, i) => {
+                    const isSel = block.id === state.selectedId;
+                    const card = createAccordionCard(block, block.title || `სია (${block.items.length} პუნქტი)`, isSel, i === 0, i === listBlocks.length - 1);
+
+                    if (isSel) {
+                        const body = document.createElement('div');
+                        body.className = 'px-3 pb-3 pt-2 border-t border-slate-100 space-y-3';
+
+                        // Title
+                        const titleWrap = document.createElement('div');
+                        titleWrap.innerHTML = '<label class="text-[11px] text-slate-500 block mb-1">სათაური</label>';
+                        const titleInp = document.createElement('input');
+                        titleInp.type = 'text';
+                        titleInp.value = block.title || '';
+                        titleInp.placeholder = '';
+                        titleInp.className = 'w-full text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-indigo-500 select-text';
+                        titleInp.addEventListener('input', () => {
+                            block.title = titleInp.value;
+                            renderPreview();
+                        });
+                        titleWrap.appendChild(titleInp);
+                        body.appendChild(titleWrap);
+
+                        // List Items
+                        const itemsWrap = document.createElement('div');
+                        itemsWrap.className = 'space-y-1.5';
+                        const ih = document.createElement('div');
+                        ih.className = 'flex items-center justify-between';
+                        ih.innerHTML = '<span class="text-[11px] font-semibold text-slate-600">სიის პუნქტები</span>';
+                        const addBtn = document.createElement('button');
+                        addBtn.type = 'button';
+                        addBtn.className = 'flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-800';
+                        addBtn.innerHTML = `${IC.plus} <span>პუნქტი</span>`;
+                        addBtn.addEventListener('click', () => {
+                            block.items.push('');
+                            renderAll();
+                        });
+                        ih.appendChild(addBtn);
+                        itemsWrap.appendChild(ih);
+
+                        block.items.forEach((txt, idx) => {
+                            const row = document.createElement('div');
+                            row.className = 'flex items-center gap-1';
+                            const inp = document.createElement('input');
+                            inp.type = 'text';
+                            inp.value = txt;
+                            inp.placeholder = `პუნქტი ${idx + 1}...`;
+                            inp.className = 'flex-1 text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500 select-text';
+                            inp.addEventListener('input', () => {
+                                block.items[idx] = inp.value;
+                                renderPreview();
+                            });
+
+                            const upB = document.createElement('button');
+                            upB.type = 'button';
+                            upB.className = 'p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30';
+                            upB.disabled = idx === 0;
+                            upB.innerHTML = IC.up;
+                            upB.addEventListener('click', () => {
+                                [block.items[idx - 1], block.items[idx]] = [block.items[idx], block.items[idx - 1]];
+                                renderAll();
+                            });
+
+                            const dnB = document.createElement('button');
+                            dnB.type = 'button';
+                            dnB.className = 'p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30';
+                            dnB.disabled = idx === block.items.length - 1;
+                            dnB.innerHTML = IC.down;
+                            dnB.addEventListener('click', () => {
+                                [block.items[idx + 1], block.items[idx]] = [block.items[idx], block.items[idx + 1]];
+                                renderAll();
+                            });
+
+                            const rm = document.createElement('button');
+                            rm.type = 'button';
+                            rm.className = 'p-1 text-slate-400 hover:text-rose-500';
+                            rm.innerHTML = IC.close;
+                            rm.addEventListener('click', () => {
+                                if (block.items.length > 1) {
+                                    block.items.splice(idx, 1);
+                                    renderAll();
+                                }
+                            });
+
+                            row.appendChild(inp);
+                            row.appendChild(upB);
+                            row.appendChild(dnB);
+                            row.appendChild(rm);
+                            itemsWrap.appendChild(row);
+                        });
+                        body.appendChild(itemsWrap);
+
+                        // 9 Box Designs
+                        const styleWrap = document.createElement('div');
+                        styleWrap.className = 'pt-2 border-t border-slate-100 space-y-1.5';
+                        styleWrap.innerHTML = '<label class="text-[11px] font-semibold text-slate-600 block">დიზაინი</label>';
+                        const styleGrid = document.createElement('div');
+                        styleGrid.className = 'grid grid-cols-3 gap-1.5';
+                        BOX_STYLES.forEach(st => {
+                            const active = block.boxStyle === st.id;
+                            const b = document.createElement('button');
+                            b.type = 'button';
+                            b.className = `py-1.5 px-1 text-[10px] font-medium rounded-lg border text-center leading-tight transition-colors ${
+                                active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-400'
+                            }`;
+                            b.textContent = st.label;
+                            b.addEventListener('click', () => {
+                                block.boxStyle = st.id;
+                                renderAll();
+                            });
+                            styleGrid.appendChild(b);
+                        });
+                        styleWrap.appendChild(styleGrid);
+                        body.appendChild(styleWrap);
+
+                        // Marker, Columns, Font, Colors
+                        const cfg = document.createElement('div');
+                        cfg.className = 'space-y-2.5 pt-2 border-t border-slate-100';
+                        cfg.innerHTML = `
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="text-[11px] text-slate-500 block mb-1">მარკერი</label>
+                                    <select data-f="marker" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5">
+                                        ${Object.entries(LIST_MARKERS).map(([k, v]) => `<option value="${k}" ${block.marker === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-[11px] text-slate-500 block mb-1">სვეტები</label>
+                                    <div class="grid grid-cols-3 gap-1">
+                                        ${[1, 2, 3].map(c => `<button type="button" data-cols="${c}" class="py-1.5 text-xs font-semibold rounded-lg border ${block.columns === c ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}">${c}</button>`).join('')}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <div class="col-span-2">
+                                    <label class="text-[11px] text-slate-500 block mb-1">შრიფტი</label>
+                                    <select data-f="fontFamily" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5">
+                                        ${FONT_OPTIONS.map(f => `<option value="${f.value}" ${block.fontFamily === f.value ? 'selected' : ''}>${f.label}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-[11px] text-slate-500 block mb-1">ზომა</label>
+                                    <input data-f="fontSize" type="number" min="9" max="36" value="${block.fontSize}" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-4 gap-2 text-center">
+                                <div><label class="text-[10px] text-slate-500 block mb-1">ჩარჩო</label><input data-f="borderColor" type="color" value="${block.borderColor}" class="w-8 h-7 rounded border border-slate-200 cursor-pointer p-0.5 bg-white"></div>
+                                <div><label class="text-[10px] text-slate-500 block mb-1">ფონი</label><input data-f="bgColor" type="color" value="${block.bgColor}" class="w-8 h-7 rounded border border-slate-200 cursor-pointer p-0.5 bg-white"></div>
+                                <div><label class="text-[10px] text-slate-500 block mb-1">მარკერი</label><input data-f="markerColor" type="color" value="${block.markerColor}" class="w-8 h-7 rounded border border-slate-200 cursor-pointer p-0.5 bg-white"></div>
+                                <div><label class="text-[10px] text-slate-500 block mb-1">ტექსტი</label><input data-f="color" type="color" value="${block.color}" class="w-8 h-7 rounded border border-slate-200 cursor-pointer p-0.5 bg-white"></div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <div><label class="text-[10px] text-slate-500 block mb-1">სისქე</label><input data-f="borderWidth" type="number" min="1" max="8" value="${block.borderWidth}" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1"></div>
+                                <div><label class="text-[10px] text-slate-500 block mb-1">მომრგვალება</label><input data-f="borderRadius" type="number" min="0" max="28" value="${block.borderRadius}" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1"></div>
+                                <div><label class="text-[10px] text-slate-500 block mb-1">შიდა სივრცე</label><input data-f="padding" type="number" min="4" max="36" value="${block.padding}" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1"></div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[10px] text-slate-500"><span>სიგანე</span><span data-livelbl="${block.id}_width">${Math.round(block.width)}%</span></div>
+                                <input data-live="${block.id}_width" data-f="width" type="range" min="20" max="94" value="${block.width}" class="w-full">
+                            </div>
+                            <div class="grid grid-cols-2 gap-1.5 pt-1">
+                                <button type="button" data-mode="flow" class="py-1.5 text-[11px] font-semibold rounded-lg border ${block.placement !== 'free' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}">ნაკადში</button>
+                                <button type="button" data-mode="free" class="py-1.5 text-[11px] font-semibold rounded-lg border ${block.placement === 'free' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}">თავისუფალი</button>
+                            </div>
+                        `;
+                        body.appendChild(cfg);
+
+                        if (block.placement === 'free') {
+                            body.appendChild(buildNinePointSnap(block));
+                        }
+
+                        body.querySelectorAll('[data-f]').forEach(inp => {
+                            inp.addEventListener('input', () => {
+                                const f = inp.dataset.f;
+                                block[f] = (inp.type === 'number' || inp.type === 'range') ? parseFloat(inp.value) || 0 : inp.value;
+                                syncLiveSliders(block);
+                                renderPreview();
+                            });
+                        });
+                        body.querySelectorAll('[data-cols]').forEach(b => {
+                            b.addEventListener('click', () => {
+                                block.columns = parseInt(b.dataset.cols, 10);
+                                renderAll();
+                            });
+                        });
+                        body.querySelectorAll('[data-mode]').forEach(b => {
+                            b.addEventListener('click', () => {
+                                block.placement = b.dataset.mode;
+                                renderAll();
+                            });
+                        });
+
+                        card.appendChild(body);
+                    }
+                    els.listList.appendChild(card);
+                });
+            }
+
+            /* --- TAB 3: SVG ONLINE SEARCH, LIBRARY & INSPECTOR --- */
+            function switchSvgSubTab(sub) {
+                state.activeSvgSubTab = sub;
+                document.querySelectorAll('.svg-sub-btn').forEach(btn => {
+                    const active = btn.dataset.svgSub === sub;
+                    btn.className = `svg-sub-btn py-1.5 px-1 text-[11px] font-semibold rounded-lg transition-all ${
+                        active ? 'bg-white text-indigo-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                    }`;
+                });
+                ['online', 'builtin', 'custom'].forEach(id => {
+                    const panel = document.getElementById(`svg-sub-${id}`);
+                    if (panel) panel.classList.toggle('hidden', id !== sub);
+                });
+                if (sub === 'online' && !state.onlineSearch.initialized) {
+                    searchOnlineSvgs(state.onlineSearch.query, false);
+                }
+            }
+
+            function translateQuery(raw) {
+                const q = (raw || '').trim().toLowerCase();
+                if (!q) return '';
+                if (KA_TO_EN_MAP[q]) return KA_TO_EN_MAP[q];
+                return q.split(/\s+/).map(w => KA_TO_EN_MAP[w] || w).join(' ');
+            }
+
+            async function searchOnlineSvgs(rawQuery, append = false) {
+                const translated = translateQuery(rawQuery);
+                if (!translated) {
+                    showToast('შეიყვანეთ საძიებო სიტყვა');
+                    return;
+                }
+                const os = state.onlineSearch;
+                os.initialized = true;
+                os.query = rawQuery.trim();
+                os.loading = true;
+                os.error = '';
+                if (!append) {
+                    os.start = 0;
+                    os.results = [];
+                }
+                renderOnlineSearchUI();
+
+                try {
+                    const limit = 64;
+                    const url = `https://api.iconify.design/search?query=${encodeURIComponent(translated)}&limit=${limit}&start=${os.start}`;
+                    const res = await fetch(url);
+                    if (!res.ok) throw new Error('API error');
+                    const data = await res.json();
+                    const icons = Array.isArray(data.icons) ? data.icons : [];
+
+                    const filtered = icons.filter(full => {
+                        const [prefix, name] = full.split(':');
+                        if (!prefix || !name) return false;
+                        if (EMOJI_PREFIXES.has(prefix) || prefix.includes('emoji')) return false;
+                        if (os.style === 'outline') {
+                            return /(outline|line|stroke|linear|light|thin|regular)/.test(full) || ['lucide', 'tabler', 'feather', 'heroicons-outline', 'ph', 'ri'].includes(prefix);
+                        }
+                        if (os.style === 'solid') {
+                            return /(solid|fill|bold|sharp|round)/.test(full) || ['fa-solid', 'fa6-solid', 'bi', 'mdi', 'ic'].includes(prefix);
+                        }
+                        return true;
+                    });
+
+                    os.results = append ? [...os.results, ...filtered] : filtered;
+                    os.total = data.total || os.results.length;
+                    os.start += limit;
+                } catch {
+                    os.error = 'ინტერნეტთან კავშირი ვერ მოხერხდა. სცადეთ ხელახლა.';
+                } finally {
+                    os.loading = false;
+                    renderOnlineSearchUI();
+                }
+            }
+
+            async function insertOnlineSvg(fullId) {
+                const [prefix, name] = fullId.split(':');
+                showToast(`იტვირთება: ${name}...`);
+                try {
+                    const res = await fetch(`https://api.iconify.design/${encodeURIComponent(prefix)}/${encodeURIComponent(name)}.svg`);
+                    if (!res.ok) throw new Error('Fetch failed');
+                    const rawSvg = await res.text();
+                    const clean = sanitizeSvg(rawSvg);
+                    if (!clean) throw new Error('Invalid SVG');
+                    const blk = createSvgBlock(name, clean, 110, true);
+                    state.blocks.push(blk);
+                    state.selectedId = blk.id;
+                    renderAll();
+                    showToast(`დაემატა: ${name}`);
+                } catch {
+                    showToast('SVG-ის ჩატვირთვა ვერ მოხერხდა');
+                }
+            }
+
+            function renderOnlineSearchUI() {
+                const os = state.onlineSearch;
+
+                if (els.onlineChips.childElementCount === 0) {
+                    QUICK_SEARCH_CHIPS.forEach(q => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'px-2 py-0.5 text-[10px] font-medium rounded-full bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-600 border border-slate-200 transition-colors';
+                        btn.textContent = q;
+                        btn.addEventListener('click', () => {
+                            els.onlineQuery.value = q;
+                            searchOnlineSvgs(q, false);
+                        });
+                        els.onlineChips.appendChild(btn);
+                    });
+                }
+
+                if (os.loading) {
+                    els.onlineStatus.textContent = 'მიმდინარეობს ძებნა...';
+                } else if (os.error) {
+                    els.onlineStatus.textContent = os.error;
+                } else if (os.initialized) {
+                    els.onlineStatus.textContent = `ნაპოვნია: ${os.results.length} SVG (${os.query})`;
+                }
+
+                els.onlineResults.innerHTML = '';
+
+                if (os.loading && os.results.length === 0) {
+                    els.onlineResults.innerHTML = `
+                        <div class="col-span-4 flex flex-col items-center justify-center py-8 text-slate-400 gap-2">
+                            <svg class="w-6 h-6 animate-spin text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M22 12a10 10 0 0 1-10 10" stroke-linecap="round"/></svg>
+                            <span class="text-xs">იტვირთება ვექტორული SVG-ები...</span>
+                        </div>
+                    `;
+                } else if (os.error && os.results.length === 0) {
+                    els.onlineResults.innerHTML = `<div class="col-span-4 text-center py-6 text-xs text-rose-500 bg-rose-50 rounded-xl border border-rose-100">${escapeHtml(os.error)}</div>`;
+                } else if (os.initialized && os.results.length === 0) {
+                    els.onlineResults.innerHTML = '<div class="col-span-4 text-center py-6 text-xs text-slate-400 border-2 border-dashed border-slate-200 rounded-xl">შედეგები ვერ მოიძებნა. სცადეთ სხვა სიტყვა.</div>';
+                } else {
+                    os.results.forEach(fullId => {
+                        const [prefix, name] = fullId.split(':');
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.title = `${name} (${prefix})`;
+                        btn.className = 'group flex flex-col items-center justify-between p-1.5 rounded-xl border border-slate-200 bg-white hover:border-indigo-500 hover:bg-indigo-50/40 transition-all aspect-square';
+                        btn.innerHTML = `
+                            <div class="w-full flex-1 flex items-center justify-center p-1 overflow-hidden">
+                                <img src="https://api.iconify.design/${encodeURIComponent(prefix)}/${encodeURIComponent(name)}.svg?color=%231e293b" alt="${escapeHtml(name)}" loading="lazy" class="max-w-full max-h-9 object-contain group-hover:scale-110 transition-transform">
+                            </div>
+                            <span class="text-[9px] text-slate-500 truncate w-full text-center leading-tight">${escapeHtml(name)}</span>
+                        `;
+                        btn.addEventListener('click', () => insertOnlineSvg(fullId));
+                        els.onlineResults.appendChild(btn);
+                    });
+                }
+
+                const hasMore = os.results.length > 0 && os.start < os.total && !os.loading;
+                els.onlineLoadMore.classList.toggle('hidden', !hasMore);
+            }
+
+            function renderSvgTab() {
+                const sel = getSelectedBlock();
+                if (sel && sel.type === 'svg') {
+                    els.svgInspector.classList.remove('hidden');
+                    buildSvgInspector(els.svgInspector, sel);
+                } else {
+                    els.svgInspector.classList.add('hidden');
+                    els.svgInspector.innerHTML = '';
+                }
+
+                renderOnlineSearchUI();
+
+                els.svgCatTabs.innerHTML = '';
+                SVG_CATEGORIES.forEach(cat => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    const active = state.activeSvgCat === cat.id;
+                    btn.className = `px-2.5 py-1 text-[11px] font-semibold rounded-full transition-colors ${
+                        active ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+                    }`;
+                    btn.textContent = cat.label;
+                    btn.addEventListener('click', () => {
+                        state.activeSvgCat = cat.id;
+                        renderSvgTab();
+                    });
+                    els.svgCatTabs.appendChild(btn);
+                });
+
+                els.svgGrid.innerHTML = '';
+                const items = state.activeSvgCat === 'all' ? SVG_LIBRARY : SVG_LIBRARY.filter(s => s.cat === state.activeSvgCat);
+                items.forEach(item => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.title = item.name;
+                    btn.className = 'group flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 bg-white hover:border-indigo-500 hover:bg-indigo-50/40 transition-all aspect-square';
+                    btn.innerHTML = `
+                        <div class="w-full h-11 flex items-center justify-center text-slate-700 group-hover:text-indigo-600 overflow-hidden">${item.svg}</div>
+                        <span class="text-[9px] text-slate-500 mt-1 truncate w-full text-center">${item.name}</span>
+                    `;
+                    const s = btn.querySelector('svg');
+                    if (s) { s.style.maxWidth = '100%'; s.style.maxHeight = '100%'; }
+                    btn.addEventListener('click', () => {
+                        const blk = createSvgBlock(item.name, item.svg, item.w, true);
+                        state.blocks.push(blk);
+                        state.selectedId = blk.id;
+                        renderAll();
+                        showToast(`დაემატა: ${item.name}`);
+                    });
+                    els.svgGrid.appendChild(btn);
+                });
+
+                const addedSvgs = state.blocks.filter(b => b.type === 'svg');
+                els.addedSvgsSection.classList.toggle('hidden', addedSvgs.length === 0);
+                els.addedSvgsList.innerHTML = '';
+                addedSvgs.forEach(blk => {
+                    const row = document.createElement('div');
+                    const active = blk.id === state.selectedId;
+                    row.className = `flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer ${
+                        active ? 'border-indigo-500 bg-indigo-50 text-indigo-700 font-semibold' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`;
+                    row.innerHTML = `
+                        <span class="truncate">${escapeHtml(blk.name)}</span>
+                        <button type="button" class="text-rose-500 hover:bg-rose-100 p-1 rounded">${IC.trash}</button>
+                    `;
+                    row.addEventListener('click', (e) => {
+                        if (e.target.closest('button')) {
+                            handleBlockAction(blk.id, 'del');
+                            return;
+                        }
+                        state.selectedId = blk.id;
+                        renderAll();
+                    });
+                    els.addedSvgsList.appendChild(row);
+                });
+            }
+
+            function buildSvgInspector(container, block) {
+                const useSolid = block.useSolidColor !== false;
+                container.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-indigo-700 truncate">${escapeHtml(block.name)}</span>
+                        <div class="flex items-center gap-1">
+                            <button type="button" data-act="dup" class="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100" title="დუბლირება">${IC.copy}</button>
+                            <button type="button" data-act="del" class="p-1.5 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50" title="წაშლა">${IC.trash}</button>
+                        </div>
+                    </div>
+                `;
+
+                const posWrap = document.createElement('div');
+                posWrap.className = 'flex items-start justify-between gap-3 bg-white p-2.5 rounded-xl border border-indigo-100';
+                const sliders = document.createElement('div');
+                sliders.className = 'flex-1 space-y-2';
+                sliders.innerHTML = `
+                    <div>
+                        <div class="flex justify-between text-[10px] text-slate-500"><span>X პოზიცია</span><span data-livelbl="${block.id}_x">${Math.round(block.x)}%</span></div>
+                        <input data-live="${block.id}_x" data-f="x" type="range" min="2" max="98" value="${block.x}" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[10px] text-slate-500"><span>Y პოზიცია</span><span data-livelbl="${block.id}_y">${Math.round(block.y)}%</span></div>
+                        <input data-live="${block.id}_y" data-f="y" type="range" min="2" max="98" value="${block.y}" class="w-full">
+                    </div>
+                `;
+                posWrap.appendChild(sliders);
+                posWrap.appendChild(buildNinePointSnap(block));
+                container.appendChild(posWrap);
+
+                const styleWrap = document.createElement('div');
+                styleWrap.className = 'space-y-2 bg-white p-2.5 rounded-xl border border-slate-200/80';
+                styleWrap.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="flex-1">
+                            <div class="flex justify-between text-[10px] text-slate-500"><span>ზომა</span><span data-livelbl="${block.id}_width">${Math.round(block.width)}px</span></div>
+                            <input data-live="${block.id}_width" data-f="width" type="range" min="24" max="700" value="${block.width}" class="w-full">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-500 block">ფერი</label>
+                            <input data-f="color" type="color" value="${block.color}" class="w-8 h-8 rounded-lg border border-slate-200 cursor-pointer p-0.5 bg-white">
+                        </div>
+                    </div>
+                    <label class="flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer select-none">
+                        <input type="checkbox" data-solid-toggle="1" ${useSolid ? 'checked' : ''} class="rounded accent-indigo-600">
+                        <span>ერთიანი ფერის გამოყენება</span>
+                    </label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <div class="flex justify-between text-[10px] text-slate-500"><span>ბრუნვა</span><span data-livelbl="${block.id}_rotation">${Math.round(block.rotation)}°</span></div>
+                            <input data-live="${block.id}_rotation" data-f="rotation" type="range" min="-180" max="180" value="${block.rotation}" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[10px] text-slate-500"><span>გამჭვირვალობა</span><span>${block.opacity}%</span></div>
+                            <input data-f="opacity" type="range" min="10" max="100" value="${block.opacity}" class="w-full">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 pt-1">
+                        <button type="button" data-flip="flipH" class="flex items-center justify-center gap-1.5 py-1.5 text-[11px] font-medium rounded-lg border ${block.flipH ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-700 border-slate-200'}">${IC.flipH} <span>ჰორ. სარკე</span></button>
+                        <button type="button" data-flip="flipV" class="flex items-center justify-center gap-1.5 py-1.5 text-[11px] font-medium rounded-lg border ${block.flipV ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-700 border-slate-200'}">${IC.flipV} <span>ვერტ. სარკე</span></button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-100">
+                        <button type="button" data-layer="back" class="py-1.5 text-[11px] font-medium rounded-lg border ${block.layer === 'back' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}">ტექსტის უკან</button>
+                        <button type="button" data-layer="front" class="py-1.5 text-[11px] font-medium rounded-lg border ${block.layer !== 'back' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}">ტექსტის წინ</button>
+                        <button type="button" data-z="up" class="py-1 text-[11px] font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700">წინ</button>
+                        <button type="button" data-z="down" class="py-1 text-[11px] font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700">უკან</button>
+                    </div>
+                `;
+                container.appendChild(styleWrap);
+
+                container.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => handleBlockAction(block.id, b.dataset.act)));
+                container.querySelectorAll('[data-flip]').forEach(b => b.addEventListener('click', () => { block[b.dataset.flip] = !block[b.dataset.flip]; renderAll(); }));
+                container.querySelectorAll('[data-layer]').forEach(b => b.addEventListener('click', () => { block.layer = b.dataset.layer; renderAll(); }));
+                const solidChk = container.querySelector('[data-solid-toggle]');
+                if (solidChk) {
+                    solidChk.addEventListener('change', () => {
+                        block.useSolidColor = solidChk.checked;
+                        renderPreview();
+                    });
+                }
+                container.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => {
+                    block.zOrder = Math.max(1, (block.zOrder || 1) + (b.dataset.z === 'up' ? 1 : -1));
+                    renderPreview();
+                }));
+                container.querySelectorAll('[data-f]').forEach(inp => {
+                    inp.addEventListener('input', () => {
+                        const f = inp.dataset.f;
+                        block[f] = (inp.type === 'range' || inp.type === 'number') ? parseFloat(inp.value) || 0 : inp.value;
+                        syncLiveSliders(block);
+                        renderPreview();
+                    });
+                });
+            }
+
+            /* =========================================================
+               12. BLOCK ACTIONS, TABS, ZOOM & PAGE SETTINGS
+               ========================================================= */
+            function handleBlockAction(id, act) {
+                const idx = state.blocks.findIndex(b => b.id === id);
+                if (idx === -1) return;
+
+                if (act === 'up' && idx > 0) {
+                    [state.blocks[idx - 1], state.blocks[idx]] = [state.blocks[idx], state.blocks[idx - 1]];
+                } else if (act === 'down' && idx < state.blocks.length - 1) {
+                    [state.blocks[idx + 1], state.blocks[idx]] = [state.blocks[idx], state.blocks[idx + 1]];
+                } else if (act === 'dup') {
+                    const copy = JSON.parse(JSON.stringify(state.blocks[idx]));
+                    copy.id = genId();
+                    if (copy.placement === 'free') {
+                        copy.x = Math.min(94, (copy.x || 50) + 4);
+                        copy.y = Math.min(94, (copy.y || 50) + 4);
+                    }
+                    state.blocks.splice(idx + 1, 0, copy);
+                    state.selectedId = copy.id;
+                } else if (act === 'del') {
+                    state.blocks.splice(idx, 1);
+                    if (state.selectedId === id) state.selectedId = null;
+                }
+                renderAll();
+            }
+
+            function switchTab(tab) {
+                state.activeTab = tab;
+                document.querySelectorAll('.sidebar-tab').forEach(btn => {
+                    const active = btn.dataset.tab === tab;
+                    btn.className = `sidebar-tab flex flex-col items-center justify-center gap-1 py-2 px-1 text-[11px] font-semibold rounded-lg transition-all ${
+                        active ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                    }`;
+                });
+                document.querySelectorAll('.tab-panel').forEach(p => {
+                    p.classList.toggle('hidden', p.id !== `tab-panel-${tab}`);
+                });
+                if (tab === 'svg' && state.activeSvgSubTab === 'online' && !state.onlineSearch.initialized) {
+                    searchOnlineSvgs(state.onlineSearch.query, false);
+                }
+            }
+
+            function applyZoom(z) {
+                state.zoom = Math.min(1.5, Math.max(0.4, Math.round(z * 100) / 100));
+                els.a4Sheet.style.transform = `scale(${state.zoom})`;
+                els.zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
+                els.scaleWrapper.style.width = `${Math.round(1122 * state.zoom)}px`;
+                els.scaleWrapper.style.height = `${Math.round(794 * state.zoom)}px`;
+            }
+
+            function fitZoom() {
+                const vw = els.viewport.clientWidth - 64;
+                const vh = els.viewport.clientHeight - 64;
+                applyZoom(Math.min(vw / 1122, vh / 794, 1.0));
+            }
+
+            function syncPageUI() {
+                document.getElementById('page-padding-input').value = state.page.paddingMm;
+                document.getElementById('val-page-padding').textContent = `${state.page.paddingMm} mm`;
+                document.getElementById('page-bg-input').value = state.page.bgColor;
+                document.getElementById('page-frame-color').value = state.page.frameColor;
+
+                document.querySelectorAll('.valign-opt-btn').forEach(btn => {
+                    const active = btn.dataset.valign === state.page.vAlign;
+                    btn.className = `valign-opt-btn py-1.5 text-xs font-medium rounded-lg border transition-colors ${
+                        active ? 'border-indigo-600 bg-indigo-50 text-indigo-700 font-semibold' : 'border-slate-200 bg-white text-slate-700'
+                    }`;
+                });
+
+                document.querySelectorAll('.frame-opt-btn').forEach(btn => {
+                    const active = btn.dataset.frame === state.page.frame;
+                    btn.className = `frame-opt-btn ${btn.dataset.frame === 'ornamental' ? 'col-span-2' : ''} py-2 px-2.5 text-xs font-medium rounded-lg border transition-colors ${
+                        active ? 'border-indigo-600 bg-indigo-50 text-indigo-700 font-semibold' : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-400'
+                    }`;
+                });
+            }
+
+            function renderAll() {
+                renderTextTab();
+                renderListTab();
+                renderSvgTab();
+                renderPreview();
+            }
+
+            /* =========================================================
+               13. EVENT BINDINGS & BOOT
+               ========================================================= */
+            document.querySelectorAll('.sidebar-tab').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+
+            document.getElementById('btn-add-text').addEventListener('click', () => {
+                const b = createTextBlock();
+                state.blocks.push(b);
+                state.selectedId = b.id;
+                renderAll();
+            });
+
+            document.getElementById('btn-add-list').addEventListener('click', () => {
+                const b = createListBlock();
+                state.blocks.push(b);
+                state.selectedId = b.id;
+                renderAll();
+                showToast('ახალი სია დაემატა');
+            });
+
+            document.querySelectorAll('.svg-sub-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchSvgSubTab(btn.dataset.svgSub));
+            });
+
+            document.getElementById('online-svg-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                searchOnlineSvgs(els.onlineQuery.value, false);
+            });
+
+            els.onlineStyle.addEventListener('change', () => {
+                state.onlineSearch.style = els.onlineStyle.value;
+                searchOnlineSvgs(els.onlineQuery.value || state.onlineSearch.query, false);
+            });
+
+            els.onlineLoadMore.addEventListener('click', () => {
+                searchOnlineSvgs(state.onlineSearch.query, true);
+            });
+
+            document.getElementById('btn-fetch-svg-url').addEventListener('click', async () => {
+                const inp = document.getElementById('custom-svg-url');
+                const url = (inp.value || '').trim();
+                if (!url) { showToast('შეიყვანეთ SVG-ის ბმული'); return; }
+                showToast('იტვირთება SVG ბმულიდან...');
+                try {
+                    const res = await fetch(url);
+                    if (!res.ok) throw new Error('Fetch failed');
+                    const text = await res.text();
+                    const clean = sanitizeSvg(text);
+                    if (!clean) { showToast('ბმული არ შეიცავს სწორ SVG კოდს'); return; }
+                    const blk = createSvgBlock('URL SVG', clean, 120, false);
+                    state.blocks.push(blk);
+                    state.selectedId = blk.id;
+                    inp.value = '';
+                    renderAll();
+                    showToast('SVG დაემატა ბმულიდან');
+                } catch {
+                    showToast('ბმულიდან ჩატვირთვა ვერ მოხერხდა');
+                }
+            });
+
+            document.getElementById('btn-add-custom-svg').addEventListener('click', () => {
+                const inp = document.getElementById('custom-svg-input');
+                const clean = sanitizeSvg(inp.value);
+                if (!clean) { showToast('გთხოვთ შეიყვანოთ სწორი <svg> კოდი'); return; }
+                const blk = createSvgBlock('საკუთარი SVG', clean, 120, true);
+                state.blocks.push(blk);
+                state.selectedId = blk.id;
+                inp.value = '';
+                renderAll();
+                showToast('საკუთარი SVG დაემატა');
+            });
+
+            document.getElementById('custom-svg-file').addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const clean = sanitizeSvg(reader.result);
+                    if (!clean) { showToast('ფაილი არ შეიცავს სწორ SVG კოდს'); return; }
+                    const blk = createSvgBlock(file.name.replace(/\.svg$/i, ''), clean, 130, true);
+                    state.blocks.push(blk);
+                    state.selectedId = blk.id;
+                    renderAll();
+                    showToast(`ატვირთულია: ${file.name}`);
+                };
+                reader.readAsText(file);
+                e.target.value = '';
+            });
+
+            // Page Settings
+            document.getElementById('page-padding-input').addEventListener('input', e => {
+                state.page.paddingMm = parseInt(e.target.value, 10);
+                document.getElementById('val-page-padding').textContent = `${state.page.paddingMm} mm`;
+                renderPreview();
+            });
+            document.querySelectorAll('.valign-opt-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.page.vAlign = btn.dataset.valign;
+                    syncPageUI();
+                    renderPreview();
+                });
+            });
+            document.getElementById('page-bg-input').addEventListener('input', e => {
+                state.page.bgColor = e.target.value;
+                renderPreview();
+            });
+            document.querySelectorAll('.page-bg-preset').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.page.bgColor = btn.dataset.bg;
+                    document.getElementById('page-bg-input').value = state.page.bgColor;
+                    renderPreview();
+                });
+            });
+            document.querySelectorAll('.frame-opt-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.page.frame = btn.dataset.frame;
+                    syncPageUI();
+                    renderPreview();
+                });
+            });
+            document.getElementById('page-frame-color').addEventListener('input', e => {
+                state.page.frameColor = e.target.value;
+                renderPreview();
+            });
+
+            // Grid & Zoom
+            document.getElementById('btn-toggle-grid').addEventListener('click', (e) => {
+                state.showGrid = !state.showGrid;
+                e.currentTarget.classList.toggle('bg-indigo-600', state.showGrid);
+                e.currentTarget.classList.toggle('text-white', state.showGrid);
+                renderPreview();
+            });
+            document.getElementById('btn-zoom-in').addEventListener('click', () => applyZoom(state.zoom + 0.1));
+            document.getElementById('btn-zoom-out').addEventListener('click', () => applyZoom(state.zoom - 0.1));
+            document.getElementById('btn-zoom-fit').addEventListener('click', fitZoom);
+
+            els.a4Sheet.addEventListener('click', () => {
+                if (state.selectedId) {
+                    state.selectedId = null;
+                    renderAll();
+                }
+            });
+
+            window.addEventListener('keydown', (e) => {
+                const tag = document.activeElement?.tagName;
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+                const blk = getSelectedBlock();
+                if (!blk) return;
+
+                if (e.key === 'Delete' || e.key === 'Backspace') {
+                    e.preventDefault();
+                    handleBlockAction(blk.id, 'del');
+                    return;
+                }
+
+                if (blk.placement === 'free' && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                    e.preventDefault();
+                    const step = e.shiftKey ? 2 : 0.3;
+                    if (e.key === 'ArrowLeft') blk.x = Math.max(2, blk.x - step);
+                    if (e.key === 'ArrowRight') blk.x = Math.min(98, blk.x + step);
+                    if (e.key === 'ArrowUp') blk.y = Math.max(2, blk.y - step);
+                    if (e.key === 'ArrowDown') blk.y = Math.min(98, blk.y + step);
+                    renderPreview();
+                    syncLiveSliders(blk);
+                }
+            });
+
+            // Reset Modal
+            document.getElementById('btn-reset').addEventListener('click', () => {
+                els.confirmModal.classList.remove('hidden');
+                els.confirmModal.classList.add('flex');
+            });
+            document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+                els.confirmModal.classList.add('hidden');
+                els.confirmModal.classList.remove('flex');
+            });
+            document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+                state.blocks = [];
+                state.selectedId = null;
+                state.page.frame = 'none';
+                state.page.bgColor = '#ffffff';
+                els.confirmModal.classList.add('hidden');
+                els.confirmModal.classList.remove('flex');
+                syncPageUI();
+                renderAll();
+                showToast('ფურცელი გასუფთავდა');
+            });
+
+            document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+            // Boot (empty sheet)
+            switchTab('text');
+            switchSvgSubTab('online');
+            syncPageUI();
+            renderAll();
+            fitZoom();
+            window.addEventListener('resize', fitZoom);
+        });
+    </script>
+</body>
+</html>
