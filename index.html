@@ -9,11 +9,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Bebas+Neue&family=Cinzel:wght@400;500;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Inter:wght@200;300;400;500;600;700;800;900&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,400&family=Montserrat:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&family=Noto+Sans+Georgian:wght@300;400;500;600;700;800&family=Oswald:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&family=Poppins:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&family=Raleway:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&family=Roboto+Slab:wght@200;300;400;500;600;700;800;900&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Google Fonts: Michroma (ShogiSystems) & Rajdhani (გვერდის სახელი და საათი) -->
+    <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
 
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Michroma&family=Rajdhani:wght@500;600;700&display=swap');
+
         :root {
             --studio-bg: #e2e8f0;
             --accent: #4f46e5;
@@ -258,6 +262,370 @@
             stroke: currentColor !important;
         }
 
+        /* =========================================================
+           ავტომატური გასვლის წამზომი (უჯრის გარეშე, სუფთა ტექსტი)
+           ========================================================= */
+        #autoLockTimer {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            padding: 0;
+            margin-right: 6px;
+            color: #cbd5e1;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #autoLockTimer.visible {
+            display: flex;
+            animation: autoLockTimerFadeIn 0.25s ease forwards;
+        }
+        #autoLockTimer .timer-num {
+            display: inline-block;
+            font-variant-numeric: tabular-nums;
+            font-weight: 800;
+            min-width: 20px;
+            text-align: center;
+            color: #f8fafc;
+            transition: color 0.2s ease;
+        }
+        /* 15 წამის შემდეგ მხოლოდ ციფრი წითლდება და ციმციმებს */
+        #autoLockTimer.warning .timer-num {
+            color: #ef4444;
+            animation: autoLockDigitBlink 0.85s ease-in-out infinite;
+        }
+        @keyframes autoLockTimerFadeIn {
+            from { opacity: 0; transform: translateY(-3px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes autoLockDigitBlink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.2; }
+        }
+
+        @media (max-width: 640px) {
+            #autoLockTimer {
+                font-size: 11px;
+                margin-right: 2px;
+            }
+        }
+
+        /* =========================================================
+           ShogiSystems ავტომატური დაბლოკვის ეკრანი (Soft Digital Glitch)
+           ========================================================= */
+        #shogiLockScreen {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #0d1b33;
+            z-index: 9500;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+        #shogiLockScreen.active {
+            display: flex;
+            opacity: 1;
+        }
+        #shogiLockScreen,
+        #shogiLockScreen * {
+            box-sizing: border-box;
+        }
+
+        /* ნაზი Digital Glitch სრულეკრანიანი Canvas */
+        #shogiLockScreen #lockBgCanvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* მსუბუქი სკან-ტექსტურა და მშვიდი მუქი ვინიეტა */
+        #shogiLockScreen .lock-bg-scanlines {
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(148, 163, 184, 0.025) 0px,
+                rgba(148, 163, 184, 0.025) 1px,
+                transparent 1px,
+                transparent 4px
+            );
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        #shogiLockScreen .lock-bg-vignette {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse 78% 78% at 50% 50%, rgba(13, 27, 51, 0) 0%, rgba(7, 14, 29, 0.42) 100%);
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        /* 3-რიგიანი სიმეტრიული ბადე: ShogiSystems ზუსტად ეკრანის ვერტიკალურ ცენტრში */
+        #shogiLockScreen .lock-content {
+            position: relative;
+            z-index: 4;
+            display: grid;
+            grid-template-rows: 1fr auto 1fr;
+            justify-items: center;
+            width: 100%;
+            height: 100%;
+            max-width: 1100px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        /* ზედა ზონა: საათი + SVG აწეულია მაღლა */
+        #shogiLockScreen .lock-top-group {
+            align-self: end;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding-bottom: clamp(22px, 3.8vh, 42px);
+            pointer-events: none;
+        }
+
+        /* --- მიმდინარე დრო hh.mm.ss (ვერტიკალურად მბრუნავი ციფრებით) --- */
+        #shogiLockScreen .lock-clock {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            margin-bottom: clamp(16px, 2.8vh, 30px);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: clamp(1.9rem, 3.8vw, 2.9rem);
+            font-weight: 700;
+            line-height: 1;
+            color: #f1f5f9;
+            text-shadow: none;
+            user-select: none;
+            -webkit-user-select: none;
+            pointer-events: none;
+        }
+
+        #shogiLockScreen .clock-digit-slot {
+            position: relative;
+            display: inline-block;
+            width: 0.62em;
+            height: 1.25em;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            overflow: hidden;
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 86%, transparent 100%);
+            mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 86%, transparent 100%);
+        }
+
+        #shogiLockScreen .clock-digit-char {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            background: transparent;
+            text-shadow: none;
+            will-change: transform, opacity;
+        }
+
+        #shogiLockScreen .clock-digit-char.enter-from {
+            transform: translateY(100%);
+            opacity: 0;
+        }
+        #shogiLockScreen .clock-digit-char.enter-active {
+            transform: translateY(0%);
+            opacity: 1;
+            transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+        }
+        #shogiLockScreen .clock-digit-char.exit-active {
+            transform: translateY(-100%);
+            opacity: 0;
+            transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+        }
+
+        #shogiLockScreen .clock-sep {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 0.32em;
+            height: 1.25em;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 700;
+            color: #38bdf8;
+            text-shadow: none;
+        }
+
+        /* --- ShogiSystems ვექტორული ემბლემა (შემცირებული ზომა) --- */
+        #shogiLockScreen .lock-emblem {
+            width: clamp(92px, 12vw, 136px);
+            height: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #f8fafc;
+            pointer-events: none;
+        }
+        #shogiLockScreen .lock-emblem svg {
+            width: 100%;
+            height: auto;
+            display: block;
+            filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.28));
+        }
+
+        /* --- ცენტრალური ზონა: ShogiSystems (ოდნავ გაზრდილი და Bold Michroma) --- */
+        #shogiLockScreen .lock-brand-wrapper {
+            align-self: center;
+            margin: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            pointer-events: none;
+        }
+        #shogiLockScreen .lock-brand {
+            font-family: 'Michroma', sans-serif;
+            font-size: clamp(2.05rem, 5.7vw, 4.55rem);
+            font-weight: 700;
+            font-synthesis: weight;
+            letter-spacing: 0.03em;
+            line-height: 1.08;
+            white-space: nowrap;
+        }
+        #shogiLockScreen .lock-brand .brand-shogi {
+            font-family: 'Michroma', sans-serif;
+            font-weight: 700;
+            color: #f8fafc;
+            -webkit-text-stroke: 1.4px #f8fafc;
+            paint-order: stroke fill;
+            text-shadow: 0 4px 26px rgba(248, 250, 252, 0.22);
+        }
+        #shogiLockScreen .lock-brand .brand-systems-anchor {
+            position: relative;
+            display: inline-block;
+            font-family: 'Michroma', sans-serif;
+            font-weight: 700;
+        }
+        #shogiLockScreen .lock-brand .brand-systems {
+            font-family: 'Michroma', sans-serif;
+            font-weight: 700;
+            color: #38bdf8;
+            -webkit-text-stroke: 1.4px #38bdf8;
+            paint-order: stroke fill;
+            text-shadow: 0 4px 26px rgba(56, 189, 248, 0.36);
+        }
+        #shogiLockScreen .lock-brand .brand-subpage {
+            position: absolute;
+            left: 0;
+            top: calc(100% + 6px);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: clamp(1.65rem, 3.6vw, 2.95rem);
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: #9ca3af;
+            -webkit-text-fill-color: #9ca3af;
+            -webkit-text-stroke: 0;
+            white-space: nowrap;
+            text-align: left;
+            text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55);
+        }
+
+        /* --- ქვედა ზონა: რეავტორიზაციის ბლოკი --- */
+        #shogiLockScreen .lock-bottom-group {
+            align-self: start;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            padding-top: clamp(110px, 15vh, 160px);
+        }
+
+        #shogiLockScreen .lock-auth-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            width: 100%;
+            max-width: 340px;
+        }
+
+        #shogiLockScreen .lock-label {
+            color: #94a3b8;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            margin: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            pointer-events: none;
+        }
+
+        #shogiLockScreen .lock-code-input {
+            width: 100%;
+            height: 58px;
+            padding: 0 12px;
+            margin: 0;
+            background: rgba(10, 16, 30, 0.78);
+            border: 2px solid rgba(148, 163, 184, 0.28);
+            border-radius: 16px;
+            color: #f8fafc;
+            font-size: 28px;
+            line-height: normal;
+            letter-spacing: 0.55em;
+            text-indent: 0.55em;
+            text-align: center;
+            outline: none;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+            user-select: none;
+            -webkit-user-select: none;
+            caret-color: #38bdf8;
+        }
+        #shogiLockScreen .lock-code-input:focus {
+            border-color: #38bdf8;
+            background: rgba(10, 16, 30, 0.92);
+            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.16), 0 0 28px rgba(56, 189, 248, 0.22);
+        }
+        #shogiLockScreen .lock-code-input.error {
+            border-color: #ef4444;
+            background: rgba(127, 29, 29, 0.38);
+            box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.24), 0 0 28px rgba(239, 68, 68, 0.32);
+            animation: shogiCodeShake 0.42s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        #shogiLockScreen .lock-code-input.success {
+            border-color: #10b981;
+            background: rgba(6, 78, 59, 0.38);
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.24), 0 0 28px rgba(16, 185, 129, 0.32);
+        }
+
+        @keyframes shogiCodeShake {
+            10%, 90% { transform: translateX(-3px); }
+            20%, 80% { transform: translateX(5px); }
+            30%, 50%, 70% { transform: translateX(-7px); }
+            40%, 60% { transform: translateX(7px); }
+        }
+
         @media (max-width: 1024px) {
             body { overflow: auto; }
             #workspace-main { flex-direction: column; height: auto !important; }
@@ -276,6 +644,8 @@
                 overflow: visible !important;
             }
 
+            #shogiLockScreen,
+            #autoLockTimer,
             #app-header,
             #left-sidebar,
             #confirm-modal,
@@ -320,6 +690,78 @@
     <style id="dynamic-print-style"></style>
 </head>
 <body class="h-screen flex flex-col select-none">
+
+    <!-- ShogiSystems ავტომატური დაბლოკვის ეკრანი -->
+    <div id="shogiLockScreen" oncontextmenu="return false;" oncopy="return false;" oncut="return false;" ondragstart="return false;">
+        <canvas id="lockBgCanvas"></canvas>
+        <div class="lock-bg-scanlines"></div>
+        <div class="lock-bg-vignette"></div>
+
+        <div class="lock-content">
+            <!-- ზედა ბლოკი: საათი + SVG -->
+            <div class="lock-top-group">
+                <!-- მიმდინარე დრო hh.mm.ss (ვერტიკალური ანიმაციით) -->
+                <div class="lock-clock" id="lockClock" aria-label="მიმდინარე დრო">
+                    <span class="clock-digit-slot" data-slot="0"><span class="clock-digit-char">0</span></span>
+                    <span class="clock-digit-slot" data-slot="1"><span class="clock-digit-char">0</span></span>
+                    <span class="clock-sep">.</span>
+                    <span class="clock-digit-slot" data-slot="2"><span class="clock-digit-char">0</span></span>
+                    <span class="clock-digit-slot" data-slot="3"><span class="clock-digit-char">0</span></span>
+                    <span class="clock-sep">.</span>
+                    <span class="clock-digit-slot" data-slot="4"><span class="clock-digit-char">0</span></span>
+                    <span class="clock-digit-slot" data-slot="5"><span class="clock-digit-char">0</span></span>
+                </div>
+
+                <!-- ShogiSystems ვექტორული ლოგო (SVG) -->
+                <div class="lock-emblem" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 840" fill="none">
+                        <path fill="currentColor" d="M700 24 L1041 188 V335 H998 V213 L700 72 L402 213 V335 H359 V188 Z"/>
+                        <path fill="currentColor" d="M359 383 H437 V409 H402 V563 Q533 689 700 767 Q867 689 998 563 V409 H963 V383 H1041 V576 Q897 724 700 815 Q503 724 359 576 Z"/>
+                        <polygon fill="currentColor" points="700,118 934,227 700,328 466,227"/>
+                        <path fill="currentColor" d="M950 245 H940 L700 350 L453 244 L449 250 V437 L742 567 L818 532 L521 398 V341 L884 503 V532 L725 605 V684 L950 573 V459 L778 381 L950 310 Z"/>
+                        <path fill="currentColor" d="M450 480 L461 480 L703 589 V703 L450 575 Z"/>
+                        <g stroke="currentColor" stroke-linecap="butt" stroke-linejoin="miter" fill="none">
+                            <polyline stroke-width="16" points="167,306 258,306 317,360 437,360"/>
+                            <circle cx="147" cy="306" r="20" stroke-width="13.5"/>
+                            <polyline stroke-width="16" points="62,384 252,384 278,408 362,408"/>
+                            <circle cx="42" cy="384" r="20" stroke-width="13.5"/>
+                            <polyline stroke-width="16" points="167,473 251,473 283,443 362,443"/>
+                            <circle cx="147" cy="473" r="20" stroke-width="13.5"/>
+                            <polyline stroke-width="16" points="1233,306 1142,306 1083,360 963,360"/>
+                            <circle cx="1253" cy="306" r="20" stroke-width="13.5"/>
+                            <polyline stroke-width="16" points="1338,384 1148,384 1122,408 1038,408"/>
+                            <circle cx="1358" cy="384" r="20" stroke-width="13.5"/>
+                            <polyline stroke-width="16" points="1233,473 1149,473 1117,443 1038,443"/>
+                            <circle cx="1253" cy="473" r="20" stroke-width="13.5"/>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- ცენტრალური ბლოკი: ShogiSystems ზუსტად ეკრანის ცენტრში -->
+            <div class="lock-brand-wrapper">
+                <div class="lock-brand">
+                    <span class="brand-shogi">Shogi</span><span class="brand-systems-anchor"><span class="brand-systems">Systems</span><span class="brand-subpage">ShogiPDF</span></span>
+                </div>
+            </div>
+
+            <!-- ქვედა ბლოკი: რეავტორიზაციის ველი -->
+            <div class="lock-bottom-group">
+                <div class="lock-auth-box">
+                    <label for="lockCodeInput" class="lock-label">გვერდზე დასაშვებად შეიტანეთ კოდი</label>
+                    <input
+                        type="password"
+                        id="lockCodeInput"
+                        class="lock-code-input"
+                        inputmode="numeric"
+                        maxlength="6"
+                        autocomplete="new-password"
+                        spellcheck="false"
+                    >
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- ==================== TOP TOOLBAR ==================== -->
     <header id="app-header" class="h-14 bg-slate-900 text-white px-4 flex items-center justify-between shrink-0 z-30 shadow-md">
@@ -381,6 +823,10 @@
 
         <!-- Right Actions -->
         <div class="flex items-center gap-2">
+            <div id="autoLockTimer" class="auto-lock-timer" aria-live="polite">
+                <span>ავტომატური გასვლა <span id="autoLockSeconds" class="timer-num">30</span> წამში</span>
+            </div>
+
             <button id="btn-open-templates" type="button" title="შენახული დიზაინები" class="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors">
                 <svg class="w-4 h-4 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
@@ -2865,6 +3311,7 @@
             });
 
             window.addEventListener('keydown', (e) => {
+                if (window.__shogiLocked) return;
                 const tag = document.activeElement?.tagName;
                 if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
                 const blk = getSelectedBlock();
@@ -2919,6 +3366,429 @@
             renderAll();
             fitZoom();
             window.addEventListener('resize', fitZoom);
+        });
+    </script>
+
+    <!-- ==================== SHOGISYSTEMS AUTO-LOCK SCRIPT ==================== -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            'use strict';
+
+            // =========================================================
+            // ავტომატური დაბლოკვისა და წამზომის სისტემა (ShogiSystems)
+            // =========================================================
+            const REAUTH_CODE = '200011';
+            const IDLE_WAIT_MS = 5000;
+            const COUNTDOWN_TOTAL = 30;
+            const WARNING_THRESHOLD = 15;
+
+            let isScreenLocked = false;
+            window.__shogiLocked = false;
+            let idleWaitTimeout = null;
+            let countdownInterval = null;
+            let remainingSeconds = COUNTDOWN_TOTAL;
+            let errorResetTimeout = null;
+            let canvasAnimId = null;
+            let clockInterval = null;
+            let lastClockDigits = ['', '', '', '', '', ''];
+
+            const timerEl = document.getElementById('autoLockTimer');
+            const timerSecEl = document.getElementById('autoLockSeconds');
+            const lockScreenEl = document.getElementById('shogiLockScreen');
+            const lockCodeInput = document.getElementById('lockCodeInput');
+            const lockCanvas = document.getElementById('lockBgCanvas');
+            const lockCtx = lockCanvas.getContext('2d');
+            const clockSlots = Array.from(document.querySelectorAll('#lockClock .clock-digit-slot'));
+
+            // --- მიმდინარე დრო (hh.mm.ss) ვერტიკალური ანიმაციით ---
+            function getFormattedTimeDigits() {
+                const now = new Date();
+                const hh = String(now.getHours()).padStart(2, '0');
+                const mm = String(now.getMinutes()).padStart(2, '0');
+                const ss = String(now.getSeconds()).padStart(2, '0');
+                return (hh + mm + ss).split('');
+            }
+
+            function setClockInstant() {
+                const digits = getFormattedTimeDigits();
+                digits.forEach((d, idx) => {
+                    const slot = clockSlots[idx];
+                    slot.innerHTML = `<span class="clock-digit-char">${d}</span>`;
+                    lastClockDigits[idx] = d;
+                });
+            }
+
+            function updateClockVertical() {
+                const digits = getFormattedTimeDigits();
+                digits.forEach((d, idx) => {
+                    if (d === lastClockDigits[idx]) return;
+                    lastClockDigits[idx] = d;
+
+                    const slot = clockSlots[idx];
+                    const currentEl = slot.querySelector('.clock-digit-char:not(.exit-active)');
+
+                    const nextEl = document.createElement('span');
+                    nextEl.className = 'clock-digit-char enter-from';
+                    nextEl.textContent = d;
+                    slot.appendChild(nextEl);
+
+                    void nextEl.offsetHeight;
+
+                    if (currentEl) {
+                        currentEl.classList.add('exit-active');
+                        setTimeout(() => {
+                            if (currentEl.parentNode === slot) currentEl.remove();
+                        }, 400);
+                    }
+                    nextEl.classList.remove('enter-from');
+                    nextEl.classList.add('enter-active');
+                });
+            }
+
+            function startLockClock() {
+                stopLockClock();
+                setClockInstant();
+                clockInterval = setInterval(updateClockVertical, 250);
+            }
+
+            function stopLockClock() {
+                if (clockInterval) {
+                    clearInterval(clockInterval);
+                    clockInterval = null;
+                }
+            }
+
+            // --- მუქი ლურჯი/სლეიტ ატმოსფერული, თვალისთვის ნაზი Digital Glitch ფონი ---
+            let softSlices = [];
+            let digitalBlocks = [];
+            let bgTick = 0;
+
+            function createSoftSlice(w, h, randomizeAge = false) {
+                const maxLife = Math.floor(Math.random() * 200 + 150);
+                return {
+                    x: Math.random() * w - 90,
+                    y: Math.random() * h,
+                    bw: Math.random() * 260 + 80,
+                    bh: Math.random() * 5 + 2,
+                    age: randomizeAge ? Math.floor(Math.random() * maxLife) : 0,
+                    maxLife: maxLife,
+                    vx: (Math.random() - 0.5) * 0.55,
+                    maxAlpha: Math.random() * 0.14 + 0.08,
+                    chromatic: Math.random() < 0.55,
+                    split: (Math.random() - 0.5) * 14,
+                    hueType: Math.random() < 0.65 ? 'cyan' : (Math.random() < 0.5 ? 'blue' : 'indigo')
+                };
+            }
+
+            function createDigitalBlock(w, h, randomizeAge = false) {
+                const maxLife = Math.floor(Math.random() * 240 + 160);
+                const grid = 28;
+                return {
+                    x: Math.floor((Math.random() * w) / grid) * grid,
+                    y: Math.floor((Math.random() * h) / grid) * grid,
+                    bw: (Math.floor(Math.random() * 3) + 1) * grid,
+                    bh: (Math.floor(Math.random() * 2) + 1) * (grid * 0.5),
+                    age: randomizeAge ? Math.floor(Math.random() * maxLife) : 0,
+                    maxLife: maxLife,
+                    maxAlpha: Math.random() * 0.09 + 0.04,
+                    isOutline: Math.random() < 0.45
+                };
+            }
+
+            function initLockCanvas() {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                lockCanvas.width = window.innerWidth * dpr;
+                lockCanvas.height = window.innerHeight * dpr;
+                lockCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                softSlices = [];
+                digitalBlocks = [];
+
+                const sliceCount = Math.min(46, Math.max(26, Math.floor((w * h) / 34000)));
+                for (let i = 0; i < sliceCount; i++) {
+                    softSlices.push(createSoftSlice(w, h, true));
+                }
+
+                const blockCount = Math.min(28, Math.max(14, Math.floor((w * h) / 56000)));
+                for (let i = 0; i < blockCount; i++) {
+                    digitalBlocks.push(createDigitalBlock(w, h, true));
+                }
+            }
+
+            function animateLockCanvas() {
+                if (!isScreenLocked) return;
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                const maxDim = Math.max(w, h);
+                bgTick += 1;
+
+                // მდიდარი, ღრმა ლურჯ-სლეიტ ფონი (შავი აღარ არის)
+                const baseGrad = lockCtx.createLinearGradient(0, 0, w, h);
+                baseGrad.addColorStop(0, '#0f203d');
+                baseGrad.addColorStop(0.5, '#13274a');
+                baseGrad.addColorStop(1, '#0c1a33');
+                lockCtx.fillStyle = baseGrad;
+                lockCtx.fillRect(0, 0, w, h);
+
+                // რბილი მოძრავი ატმოსფერული შუქის ველები ფონის სიცოცხლისთვის
+                const g1x = w * (0.24 + Math.sin(bgTick * 0.004) * 0.08);
+                const g1y = h * (0.28 + Math.cos(bgTick * 0.003) * 0.07);
+                const glow1 = lockCtx.createRadialGradient(g1x, g1y, 0, g1x, g1y, maxDim * 0.55);
+                glow1.addColorStop(0, 'rgba(56, 189, 248, 0.18)');
+                glow1.addColorStop(0.5, 'rgba(37, 99, 235, 0.08)');
+                glow1.addColorStop(1, 'rgba(15, 32, 61, 0)');
+                lockCtx.fillStyle = glow1;
+                lockCtx.fillRect(0, 0, w, h);
+
+                const g2x = w * (0.78 + Math.cos(bgTick * 0.0035) * 0.08);
+                const g2y = h * (0.74 + Math.sin(bgTick * 0.0045) * 0.07);
+                const glow2 = lockCtx.createRadialGradient(g2x, g2y, 0, g2x, g2y, maxDim * 0.58);
+                glow2.addColorStop(0, 'rgba(99, 102, 241, 0.19)');
+                glow2.addColorStop(0.5, 'rgba(56, 189, 248, 0.07)');
+                glow2.addColorStop(1, 'rgba(12, 26, 51, 0)');
+                lockCtx.fillStyle = glow2;
+                lockCtx.fillRect(0, 0, w, h);
+
+                // 1. ნაზი ციფრული ბლოკები (რბილი შემოსვლა/გასვლა, ციმციმის გარეშე)
+                for (let i = 0; i < digitalBlocks.length; i++) {
+                    const b = digitalBlocks[i];
+                    b.age += 1;
+                    if (b.age >= b.maxLife) {
+                        digitalBlocks[i] = createDigitalBlock(w, h, false);
+                        continue;
+                    }
+                    const alpha = Math.sin((b.age / b.maxLife) * Math.PI) * b.maxAlpha;
+                    if (b.isOutline) {
+                        lockCtx.strokeStyle = `rgba(125, 211, 252, ${alpha * 1.3})`;
+                        lockCtx.lineWidth = 1;
+                        lockCtx.strokeRect(b.x + 0.5, b.y + 0.5, b.bw, b.bh);
+                    } else {
+                        lockCtx.fillStyle = `rgba(56, 189, 248, ${alpha})`;
+                        lockCtx.fillRect(b.x, b.y, b.bw, b.bh);
+                    }
+                }
+
+                // 2. მშვიდად მცურავი Digital Glitch ზოლები რბილი ქრომატული აბერაციით
+                for (let i = 0; i < softSlices.length; i++) {
+                    const s = softSlices[i];
+                    s.age += 1;
+                    s.x += s.vx;
+
+                    if (s.age >= s.maxLife) {
+                        softSlices[i] = createSoftSlice(w, h, false);
+                        continue;
+                    }
+
+                    const smoothAlpha = Math.sin((s.age / s.maxLife) * Math.PI) * s.maxAlpha;
+                    const rgb = s.hueType === 'cyan'
+                        ? '56, 189, 248'
+                        : (s.hueType === 'blue' ? '96, 165, 250' : '129, 140, 248');
+
+                    const sliceGrad = lockCtx.createLinearGradient(s.x, s.y, s.x + s.bw, s.y);
+                    sliceGrad.addColorStop(0, `rgba(${rgb}, 0)`);
+                    sliceGrad.addColorStop(0.22, `rgba(${rgb}, ${smoothAlpha})`);
+                    sliceGrad.addColorStop(0.78, `rgba(${rgb}, ${smoothAlpha})`);
+                    sliceGrad.addColorStop(1, `rgba(${rgb}, 0)`);
+
+                    lockCtx.fillStyle = sliceGrad;
+                    lockCtx.fillRect(s.x, s.y, s.bw, s.bh);
+
+                    if (s.chromatic) {
+                        const shiftAlpha = smoothAlpha * 0.55;
+                        const shiftGrad = lockCtx.createLinearGradient(s.x + s.split, s.y, s.x + s.split + s.bw, s.y);
+                        shiftGrad.addColorStop(0, 'rgba(244, 114, 182, 0)');
+                        shiftGrad.addColorStop(0.28, `rgba(244, 114, 182, ${shiftAlpha})`);
+                        shiftGrad.addColorStop(0.72, `rgba(244, 114, 182, ${shiftAlpha})`);
+                        shiftGrad.addColorStop(1, 'rgba(244, 114, 182, 0)');
+
+                        lockCtx.fillStyle = shiftGrad;
+                        lockCtx.fillRect(s.x + s.split, s.y + 1.5, s.bw, Math.max(1.5, s.bh * 0.7));
+                    }
+                }
+
+                // 3. ნელი, ფაქიზი ჰორიზონტალური სკან-სხივი
+                const scanY = ((bgTick * 0.9) % (h + 260)) - 130;
+                const scanGrad = lockCtx.createLinearGradient(0, scanY - 80, 0, scanY + 80);
+                scanGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+                scanGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.06)');
+                scanGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+                lockCtx.fillStyle = scanGrad;
+                lockCtx.fillRect(0, scanY - 80, w, 160);
+
+                canvasAnimId = requestAnimationFrame(animateLockCanvas);
+            }
+
+            window.addEventListener('resize', () => {
+                if (isScreenLocked) initLockCanvas();
+            });
+
+            function clearAllIdleTimers() {
+                if (idleWaitTimeout) {
+                    clearTimeout(idleWaitTimeout);
+                    idleWaitTimeout = null;
+                }
+                if (countdownInterval) {
+                    clearInterval(countdownInterval);
+                    countdownInterval = null;
+                }
+                timerEl.classList.remove('visible', 'warning');
+                remainingSeconds = COUNTDOWN_TOTAL;
+                timerSecEl.textContent = COUNTDOWN_TOTAL;
+            }
+
+            function startCountdown() {
+                if (isScreenLocked) return;
+                remainingSeconds = COUNTDOWN_TOTAL;
+                timerSecEl.textContent = remainingSeconds;
+                timerEl.classList.remove('warning');
+                timerEl.classList.add('visible');
+
+                countdownInterval = setInterval(() => {
+                    if (isScreenLocked) {
+                        clearAllIdleTimers();
+                        return;
+                    }
+                    remainingSeconds--;
+                    timerSecEl.textContent = Math.max(0, remainingSeconds);
+
+                    // 15 წამის შემდეგ (15 წამი ან ნაკლები დარჩა) - მხოლოდ ციფრი წითლდება და ციმციმებს
+                    if (remainingSeconds <= WARNING_THRESHOLD) {
+                        timerEl.classList.add('warning');
+                    }
+
+                    if (remainingSeconds <= 0) {
+                        clearAllIdleTimers();
+                        activateLockScreen();
+                    }
+                }, 1000);
+            }
+
+            function resetIdleTimer() {
+                if (isScreenLocked) return;
+                clearAllIdleTimers();
+                idleWaitTimeout = setTimeout(() => {
+                    startCountdown();
+                }, IDLE_WAIT_MS);
+            }
+
+            function activateLockScreen() {
+                if (isScreenLocked) return;
+                isScreenLocked = true;
+                window.__shogiLocked = true;
+                clearAllIdleTimers();
+
+                if (document.activeElement && document.activeElement !== lockCodeInput) {
+                    document.activeElement.blur();
+                }
+
+                lockCodeInput.value = '';
+                lockCodeInput.classList.remove('error', 'success');
+                document.body.style.overflow = 'hidden';
+
+                lockScreenEl.style.display = 'flex';
+                initLockCanvas();
+                startLockClock();
+                requestAnimationFrame(() => {
+                    lockScreenEl.classList.add('active');
+                    lockCodeInput.focus();
+                });
+                animateLockCanvas();
+            }
+
+            function unlockScreen() {
+                isScreenLocked = false;
+                window.__shogiLocked = false;
+                stopLockClock();
+                if (canvasAnimId) {
+                    cancelAnimationFrame(canvasAnimId);
+                    canvasAnimId = null;
+                }
+                lockScreenEl.classList.remove('active');
+                document.body.style.overflow = '';
+
+                setTimeout(() => {
+                    if (!isScreenLocked) {
+                        lockScreenEl.style.display = 'none';
+                        lockCodeInput.value = '';
+                        lockCodeInput.classList.remove('error', 'success');
+                    }
+                }, 350);
+
+                resetIdleTimer();
+            }
+
+            // მაუსის მოძრაობაზე წამზომის გაქრობა და თავიდან 5-წამიანი მოლოდინი
+            ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart'].forEach(evt => {
+                window.addEventListener(evt, () => {
+                    if (!isScreenLocked) {
+                        resetIdleTimer();
+                    }
+                }, { passive: true });
+            });
+
+            // Lock Screen-ზე კლიკისას ავტომატური ფოკუსი კოდის ველზე
+            lockScreenEl.addEventListener('mousedown', (e) => {
+                if (e.target !== lockCodeInput) {
+                    e.preventDefault();
+                    lockCodeInput.focus();
+                }
+            });
+
+            // კოპირებისა და კონტექსტური მენიუს სრული ბლოკირება კოდის ველზე
+            ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart'].forEach(evt => {
+                lockCodeInput.addEventListener(evt, (e) => e.preventDefault());
+            });
+
+            lockCodeInput.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && ['c', 'x', 'a'].includes(e.key.toLowerCase())) {
+                    e.preventDefault();
+                    return;
+                }
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    return;
+                }
+                if (e.key === 'Enter' && lockCodeInput.value !== REAUTH_CODE) {
+                    triggerWrongCode();
+                }
+            });
+
+            function triggerWrongCode() {
+                if (errorResetTimeout) clearTimeout(errorResetTimeout);
+                lockCodeInput.classList.remove('error');
+                void lockCodeInput.offsetWidth;
+                lockCodeInput.classList.add('error');
+
+                errorResetTimeout = setTimeout(() => {
+                    lockCodeInput.value = '';
+                }, 500);
+            }
+
+            lockCodeInput.addEventListener('input', () => {
+                if (errorResetTimeout) {
+                    clearTimeout(errorResetTimeout);
+                    errorResetTimeout = null;
+                }
+                const val = lockCodeInput.value;
+
+                if (val === REAUTH_CODE) {
+                    lockCodeInput.classList.remove('error');
+                    lockCodeInput.classList.add('success');
+                    setTimeout(() => unlockScreen(), 180);
+                    return;
+                }
+
+                if (val.length >= REAUTH_CODE.length) {
+                    triggerWrongCode();
+                } else {
+                    lockCodeInput.classList.remove('error');
+                }
+            });
+
+            // გაშვებისთანავე იწყება უმოქმედობის მონიტორინგი
+            resetIdleTimer();
         });
     </script>
 </body>
